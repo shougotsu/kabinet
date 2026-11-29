@@ -155,6 +155,7 @@ html,body{background:#000}
 }
 button{filter:brightness(.93)}
 button:hover{filter:brightness(.88)}
+.task-progress-count{display:block;color:var(--muted);font-variant-numeric:tabular-nums}
 </style></head><body>
 <div class="shell"><aside class="sidebar"><div class="logo">слава<span>.</span></div><nav class="nav" id="nav"></nav><div class="points-strip" aria-live="polite"><span>✦ Баллы</span><strong id="sidebarPoints">0</strong></div><div class="cloud-strip"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><br><br><button class="small" onclick="exportData()">Экспорт</button> <button class="small" onclick="file.click()">Импорт</button></div></aside>
 <main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Синхронизация и файлы">☁</summary><div><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog id="modal" class="modal"><form id="form"><div class="cardhead"><h2 id="modalTitle"></h2><button type="button" class="icon" onclick="modal.close()">✕</button></div><div id="fields"></div><div class="row" style="margin-top:18px"><button id="saveEdit" type="button" class="primary grow">Сохранить</button><button type="button" onclick="modal.close()">Отмена</button></div></form></dialog>
@@ -206,7 +207,7 @@ function rating(key){return '<div class="rating">'+[1,2,3,4,5].map(n=>'<button c
 function taskProgress(){
   const total=todayTasks().length,completed=doneCount();
   const percent=total?Math.round(100*completed/total):0;
-  return '<div class="task-progress" role="progressbar" aria-label="Выполнено задач" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" title="Выполнено '+completed+' из '+total+'"><i style="width:'+percent+'%"></i></div>';
+  return '<small class="task-progress-count">Выполнено '+completed+' из '+total+'</small><div class="task-progress" role="progressbar" aria-label="Выполнено задач" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" title="Выполнено '+completed+' из '+total+'"><i style="width:'+percent+'%"></i></div>';
 }
 const activeFocusSections=[['study','▤','Учёба'],['blog','▣','Медийка']];
 const focusSections=[...activeFocusSections,['work','◇','Развитие'],['typing','⌨','Monkeytype']];
