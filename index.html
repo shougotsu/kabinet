@@ -171,6 +171,20 @@ button:hover{filter:brightness(.88)}
   @keyframes panel-enter{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
   @keyframes shade-enter{from{opacity:0}to{opacity:1}}
 }
+
+.focus-picker{position:relative;isolation:isolate}
+.focus-picker::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 11px)/2);border-radius:11px;background:#344969;pointer-events:none}
+.focus-picker:has(button:nth-child(2)[aria-pressed=true])::before{transform:translateX(calc(100% + 3px))}
+.home-side .timer .focus-picker button,.home-side .timer .focus-picker button[aria-pressed=true]{position:relative;background:transparent}
+@media(prefers-reduced-motion:no-preference){
+  .focus-picker::before{transition:transform 460ms cubic-bezier(.22,.8,.25,1)}
+  dialog[open],.mobile-tools[open]>div{animation:panel-arrive 430ms cubic-bezier(.2,.78,.25,1)}
+  dialog[open]::backdrop{animation-duration:360ms}
+  @keyframes panel-arrive{from{opacity:0;transform:translateY(18px) scale(.965)}to{opacity:1;transform:none}}
+  @media(hover:hover){button:not(:disabled):hover{translate:0 -1px}}
+  button{transition:translate .22s,scale .18s,background-color .28s,color .28s,box-shadow .28s,filter .22s}
+  button:not(:disabled):active{scale:.975}
+}
 </style></head><body>
 <div class="shell"><aside class="sidebar"><div class="logo">Слава</div><nav class="nav" id="nav"></nav><div class="points-strip" aria-live="polite"><span>✦ Баллы</span><strong id="sidebarPoints">0</strong></div><div class="cloud-strip"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><button class="small" onclick="exportData()">Экспорт</button> <button class="small" onclick="file.click()">Импорт</button></div></aside>
 <main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Синхронизация и файлы">☁</summary><div><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog id="modal" class="modal"><form id="form"><div class="cardhead"><h2 id="modalTitle"></h2><button type="button" class="icon" onclick="modal.close()">✕</button></div><div id="fields"></div><div class="row" style="margin-top:18px"><button id="saveEdit" type="button" class="primary grow">Сохранить</button><button type="button" onclick="modal.close()">Отмена</button></div></form></dialog>
@@ -214,12 +228,20 @@ function focusWeekCard(){
   const diff=total-previous;
   return card('Время в фокусе · неделя',navigation+'<div class="stat">'+focusTime(total)+'</div>'+categories+'<table style="width:100%;margin-top:12px"><thead><tr><th style="text-align:left">День</th><th style="text-align:right">В фокусе</th></tr></thead><tbody>'+days+'</tbody></table><p class="muted">К прошлой неделе: '+(diff>0?'+':diff<0?'−':'')+focusTime(Math.abs(diff))+'</p>','<button class="small" onclick="openFocusCorrection()">− Время</button>');
 }
-function focusTime(seconds){seconds=Math.max(0,Math.round(seconds));const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=seconds%60;return (h?h+'ч ':'')+(m||h?m+'м':'')+(sec?(m||h?' ':'')+sec+'с':'')||'0м'}const doneCount=()=>state.tasks.filter(x=>x.day===selectedDay&&x.done).length;const todayTasks=()=>state.tasks.filter(x=>x.day===selectedDay).sort((a,b)=>a.time.localeCompare(b.time));const badge=s=>'<span class="tag">'+esc(s)+'</span>';function notify(s){let x=document.createElement('div');x.className='toast';x.textContent=s;document.body.append(x);setTimeout(()=>x.remove(),2200)}function nav(){for(let id of ['nav','bottom'])$(id).innerHTML=sections.map((x,i)=>(id==='nav'&&[0,3].includes(i)?'<small>'+(i===0?'ОБЩЕЕ':'ПРОЕКТЫ')+'</small>':'')+'<button class="'+(page===x[0]?'active':'')+'" onclick="go(\''+x[0]+'\')"><b>'+x[1]+'</b> '+x[2]+'</button>').join('');$('sidebarPoints').textContent=String(state.points||0);$('bottom').insertAdjacentHTML('beforeend','<span class="mobile-points">✦ '+esc(state.points||0)+'</span>')}function renderNavigation(){
-  render();
+function focusTime(seconds){seconds=Math.max(0,Math.round(seconds));const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=seconds%60;return (h?h+'ч ':'')+(m||h?m+'м':'')+(sec?(m||h?' ':'')+sec+'с':'')||'0м'}const doneCount=()=>state.tasks.filter(x=>x.day===selectedDay&&x.done).length;const todayTasks=()=>state.tasks.filter(x=>x.day===selectedDay).sort((a,b)=>a.time.localeCompare(b.time));const badge=s=>'<span class="tag">'+esc(s)+'</span>';function notify(s){let x=document.createElement('div');x.className='toast';x.textContent=s;document.body.append(x);setTimeout(()=>x.remove(),2200)}function nav(){for(let id of ['nav','bottom'])$(id).innerHTML=sections.map((x,i)=>(id==='nav'&&[0,3].includes(i)?'<small>'+(i===0?'ОБЩЕЕ':'ПРОЕКТЫ')+'</small>':'')+'<button class="'+(page===x[0]?'active':'')+'" onclick="go(\''+x[0]+'\')"><b>'+x[1]+'</b> '+x[2]+'</button>').join('');$('sidebarPoints').textContent=String(state.points||0);$('bottom').insertAdjacentHTML('beforeend','<span class="mobile-points">✦ '+esc(state.points||0)+'</span>')}function animateSection(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const app=$('app');
-  if(app.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    app.animate([{opacity:.65,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:190,easing:'ease-out'});
+  if(!app.animate)return;
+  app.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],
+    {duration:540,easing:'cubic-bezier(.2,.75,.25,1)'});
+  Array.from(app.querySelectorAll('.card')).filter(card=>{
+    const rect=card.getBoundingClientRect();
+    return rect.bottom>0 && rect.top<innerHeight;
+  }).slice(0,6).forEach((card,index)=>card.animate(
+    [{opacity:.2,transform:'translateY(14px)'},{opacity:1,transform:'none'}],
+    {duration:440,delay:index*45,fill:'backwards',easing:'cubic-bezier(.2,.75,.25,1)'}));
 }
+function renderNavigation(){render();animateSection()}
 function go(p){page=p;renderNavigation();window.scrollTo({top:0,behavior:'auto'})}
 function card(title,body,action='',cls=''){return '<section class="card '+cls+'"><div class="cardhead"><h2>'+title+'</h2>'+action+'</div>'+body+'</section>'}function banner(title,subtitle,number=''){return '<header class="banner"><div><div class="eyebrow">МОЙ ЦИФРОВОЙ ДНЕВНИК</div><h1>'+title+'</h1><p>'+subtitle+'</p></div><div class="stat">'+number+'</div></header>'}const add=(type,day='')=>'<button class="small" onclick="edit(\''+type+'\',null,\''+day+'\')">＋ Добавить</button>';const controls=(type,id)=>'<button class="icon" title="Изменить" onclick="edit(\''+type+'\',\''+id+'\')">✎</button><button class="icon" title="Удалить" aria-label="Удалить" style="color:#a14c54" onclick="remove(\''+type+'\',\''+id+'\')">'+(type==='habits'?'Удалить':'×')+'</button>';
 function taskRows(list,type='tasks'){return list.length?list.map(t=>'<div class="task task-row '+(t.done?'done':'')+'"><input type="checkbox" '+(t.done?'checked':'')+' onchange="toggle(\''+type+'\',\''+t.id+'\')"><div class="tasktext">'+(t.time?'<span class="time">'+esc(t.time)+'</span>':'')+'<b>'+esc(t.title)+'</b><small class="task-meta">'+esc(t.section||t.platform||t.note||'')+'</small></div><div class="task-actions">'+(type==='tasks'&&!t.done?'<button class="icon" title="На завтра" onclick="moveTask(\''+t.id+'\')">↪</button>':'')+controls(type,t.id)+'</div></div>').join(''):'<div class="empty">Пока ничего нет. Добавь первую запись.</div>'}function toggle(type,id){let t=state[type].find(x=>x.id===id);t.done=!t.done;state.points=Math.max(0,state.points+(t.done?1:-1));if(type==='tasks'&&t.done)completeBonus(t.day);save();render()}function moveTask(id){let t=state.tasks.find(x=>x.id===id);t.day=shift(t.day,1);save();render();notify('Задача перенесена')}function remove(type,id){const item=state[type].find(x=>x.id===id);if(!item)return;const popup=document.createElement('dialog');popup.className='modal';popup.innerHTML='<div class="cardhead"><h2>'+ (type==='habits'?'Удалить привычку?':'Удалить запись?')+'</h2></div><p>'+esc(item.title||item.word||'')+'</p><p class="muted" style="margin:8px 0 20px">Запись и её история будут удалены.</p><div class="row"><button type="button" class="primary grow" data-delete style="background:#a14c54!important">Удалить</button><button type="button" data-cancel>Отмена</button></div>';document.body.append(popup);popup.addEventListener('close',()=>popup.remove(),{once:true});popup.querySelector('[data-cancel]').onclick=()=>popup.close();popup.querySelector('[data-delete]').onclick=()=>{state[type]=state[type].filter(x=>x.id!==id);save();popup.close();render();notify('Запись удалена')};popup.showModal()}
@@ -426,5 +448,14 @@ function editMeal(id,d){
  $('saveEdit').onclick=commit;$('form').onsubmit=e=>{e.preventDefault();commit()};$('form').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();commit()}};$('modal').showModal();
 }
 
-function render(){state.activities??=[];updateHabitPreset();state.brainScores??=[];state.speechNotes??={};state.warmups??={};state.gateRuns??={};updateMusicContent();for(const task of state.tasks)if(task.section==='Английский'||task.section==='Состояние')task.section='Главное';else if(task.section==='Блог и контент')task.section='Медийка';for(const session of state.focus)if(session.section==='Блог и контент')session.section='Медийка';nav();$('app').innerHTML=({home,week,habits,work,blog,nutrition}[page])();updateClock()}render();save();initCloud();let habitDisplayDate=date();setInterval(()=>{const current=date();if(current!==habitDisplayDate){habitDisplayDate=current;if(page==='home'||page==='habits'||(page==='work'&&!$('drillDialog')?.open))render()}},30000);
+function render(){const oldBar=document.querySelector('.task-progress i');
+const oldWidth=oldBar?.style.width,oldDay=oldBar?.dataset.day;
+state.activities??=[];updateHabitPreset();state.brainScores??=[];state.speechNotes??={};state.warmups??={};state.gateRuns??={};updateMusicContent();for(const task of state.tasks)if(task.section==='Английский'||task.section==='Состояние')task.section='Главное';else if(task.section==='Блог и контент')task.section='Медийка';for(const session of state.focus)if(session.section==='Блог и контент')session.section='Медийка';nav();$('app').innerHTML=({home,week,habits,work,blog,nutrition}[page])();updateClock();
+const bar=document.querySelector('.task-progress i');
+if(bar){
+  bar.dataset.day=selectedDay;
+  if(oldDay===selectedDay && oldWidth!==bar.style.width && bar.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    bar.animate([{width:oldWidth},{width:bar.style.width}],{duration:560,easing:'cubic-bezier(.22,.75,.25,1)'});
+}
+}render();animateSection();save();initCloud();let habitDisplayDate=date();setInterval(()=>{const current=date();if(current!==habitDisplayDate){habitDisplayDate=current;if(page==='home'||page==='habits'||(page==='work'&&!$('drillDialog')?.open))render()}},30000);
 </script></body></html>
