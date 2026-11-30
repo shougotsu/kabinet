@@ -290,10 +290,12 @@ function showBedtime(){
   const sampleRate=focusAudio.sampleRate;
   const sound=focusAudio.createBuffer(1,4*sampleRate,sampleRate);
   const samples=sound.getChannelData(0);
-  [523.25,392].forEach((hz,n)=>{
+  [740,880].forEach((hz,n)=>{
     for(let i=0;i<sampleRate*.8;i++){
       const t=i/sampleRate;
-      samples[Math.floor(n*.55*sampleRate)+i]+=.15*Math.sin(2*Math.PI*hz*t)*Math.min(1,t/.025)*Math.exp(-6*t)*Math.min(1,(.8-t)/.05);
+      const phase=2*Math.PI*hz*t;
+      const envelope=Math.min(1,t/.025,(.8-t)/.06);
+      samples[Math.floor(n*.95*sampleRate)+i]=envelope*(.61*Math.sin(phase)+.09*Math.sin(3*phase));
     }
   });
   bedtimeTone=focusAudio.createBufferSource();
