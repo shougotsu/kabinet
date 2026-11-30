@@ -251,13 +251,13 @@ function focusTime(seconds){seconds=Math.max(0,Math.round(seconds));const h=Math
   const app=$('app');
   if(!app.animate)return;
   app.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],
-    {duration:540,easing:'cubic-bezier(.2,.75,.25,1)'});
+    {duration:750,easing:'cubic-bezier(.2,.75,.25,1)'});
   Array.from(app.querySelectorAll('.card')).filter(card=>{
     const rect=card.getBoundingClientRect();
     return rect.bottom>0 && rect.top<innerHeight;
   }).slice(0,6).forEach((card,index)=>card.animate(
     [{opacity:.2,transform:'translateY(14px)'},{opacity:1,transform:'none'}],
-    {duration:440,delay:index*45,fill:'backwards',easing:'cubic-bezier(.2,.75,.25,1)'}));
+    {duration:525,delay:index*45,fill:'backwards',easing:'cubic-bezier(.2,.75,.25,1)'}));
 }
 function renderNavigation(){render();animateSection()}
 function go(p){page=p;renderNavigation();window.scrollTo({top:0,behavior:'auto'})}
