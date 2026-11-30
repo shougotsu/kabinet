@@ -186,6 +186,17 @@ button:hover{filter:brightness(.88)}
   button:not(:disabled):active{scale:.975}
 }
 .vocabulary-check label{display:inline-flex;align-items:center;gap:10px;margin:0}.vocabulary-check input{width:auto}.development-day{min-height:96px;padding:6px;gap:2px}.development-calendar{grid-template-columns:repeat(7,minmax(86px,1fr));min-width:640px;gap:4px}.development-status{padding:1px 4px}
+
+.mini-day.complete .mini-number{background:#536f9c;color:#f5f8ff}
+.mini-day.partial .mini-number{border-color:#89a9dc}
+.mini-day.selected{background:#2d405e;color:#f5f8ff}
+.mini-day.selected .mini-number{border-color:#9ab7e7}
+.mini-day.selected.complete .mini-number{background:#536f9c}
+.dot.task-dot{background:#a9c3ef}
+.dot.post-dot{background:#b7a3d9}
+.dot.workout-dot{background:#6b899e}
+.legend-closed{background:#536f9c}
+.legend-partial{border-color:#89a9dc}
 </style></head><body>
 <div class="shell"><aside class="sidebar"><div class="logo">Слава</div><nav class="nav" id="nav"></nav><div class="points-strip" aria-live="polite"><span>✦ Баллы</span><strong id="sidebarPoints">0</strong></div><div class="cloud-strip"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div><button class="small" onclick="testBedtime()" title="Проверить звук напоминания о сне">☾ 23:30 · Проверить звук</button><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><button class="small" onclick="exportData()">Экспорт</button> <button class="small" onclick="file.click()">Импорт</button></div></aside>
 <main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Меню кабинета">☁</summary><div><button class="small" onclick="testBedtime()" title="Проверить звук напоминания о сне">☾ 23:30 · Проверить звук</button><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog class="modal" id="bedtimeDialog" aria-labelledby="bedtimeTitle" oncancel="event.preventDefault()"><h2 id="bedtimeTitle">Пора спать 🌙</h2><button class="primary" style="margin-top:16px" onclick="stopBedtime()">Выключить напоминание</button></dialog><dialog id="modal" class="modal"><form id="form"><div class="cardhead"><h2 id="modalTitle"></h2><button type="button" class="icon" onclick="modal.close()">✕</button></div><div id="fields"></div><div class="row" style="margin-top:18px"><button id="saveEdit" type="button" class="primary grow">Сохранить</button><button type="button" onclick="modal.close()">Отмена</button></div></form></dialog>
