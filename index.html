@@ -201,8 +201,8 @@ button:hover{filter:brightness(.88)}
 .home-statistics .card{min-width:0}
 @media(max-width:1180px){.home-statistics{grid-template-columns:1fr}}
 </style><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23202c40%22%2F%3E%3Cpath%20d%3D%22M44%2019c-4-4-9-6-14-5-7%200-12%204-12%2010%200%205%204%208%2013%2010%208%202%2012%205%2012%2010%200%206-5%2010-13%2010-6%200-11-2-15-6%22%20fill%3D%22none%22%20stroke%3D%22%23f3f7ff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20transform%3D%22translate(2%20-2)%22%2F%3E%3C%2Fsvg%3E"></head><body>
-<div class="shell"><aside class="sidebar"><div class="logo">Слава</div><nav class="nav" id="nav"></nav><div class="points-strip" aria-live="polite"><span>✦ Баллы</span><strong id="sidebarPoints">0</strong></div><div class="cloud-strip"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div><button class="small" onclick="testBedtime()" title="Проверить звук напоминания о сне">☾ 23:30 · Проверить звук</button><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><button class="small" onclick="exportData()">Экспорт</button> <button class="small" onclick="file.click()">Импорт</button></div></aside>
-<main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Меню кабинета">☁</summary><div><button class="small" onclick="testBedtime()" title="Проверить звук напоминания о сне">☾ 23:30 · Проверить звук</button><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog class="modal" id="bedtimeDialog" aria-labelledby="bedtimeTitle" oncancel="event.preventDefault()"><h2 id="bedtimeTitle">Пора спать 🌙</h2><button class="primary" style="margin-top:16px" onclick="stopBedtime()">Выключить напоминание</button></dialog><dialog id="modal" class="modal"><form id="form"><div class="cardhead"><h2 id="modalTitle"></h2><button type="button" class="icon" onclick="modal.close()">✕</button></div><div id="fields"></div><div class="row" style="margin-top:18px"><button id="saveEdit" type="button" class="primary grow">Сохранить</button><button type="button" onclick="modal.close()">Отмена</button></div></form></dialog>
+<div class="shell"><aside class="sidebar"><div class="logo">Слава</div><nav class="nav" id="nav"></nav><div class="points-strip" aria-live="polite"><span>✦ Баллы</span><strong id="sidebarPoints">0</strong></div><div class="cloud-strip"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><button class="small" onclick="exportData()">Экспорт</button> <button class="small" onclick="file.click()">Импорт</button></div></aside>
+<main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Меню кабинета">☁</summary><div><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog id="modal" class="modal"><form id="form"><div class="cardhead"><h2 id="modalTitle"></h2><button type="button" class="icon" onclick="modal.close()">✕</button></div><div id="fields"></div><div class="row" style="margin-top:18px"><button id="saveEdit" type="button" class="primary grow">Сохранить</button><button type="button" onclick="modal.close()">Отмена</button></div></form></dialog>
 <script type="application/json" id="embeddedState">null</script>
 <script>
 const STORAGE_KEY='life-journal-v2';let fileHandle=null,fileQueue=Promise.resolve(),filePending=false,fileError=false,storageOK=false;
@@ -294,51 +294,6 @@ function enableFocusAudio(){try{const C=window.AudioContext||window.webkitAudioC
 async function playFocusEnd(){try{if(!focusAudio)return;if(focusAudio.state!=='running')await focusAudio.resume();const now=focusAudio.currentTime;[523.25,659.25,783.99,1046.50].forEach((hz,i)=>{const t=now+i*.21,o=focusAudio.createOscillator(),g=focusAudio.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.48);o.connect(g);g.connect(focusAudio.destination);o.start(t);o.stop(t+.5)})}catch{}}
 function refreshFocusLeft(){if(timer.running)timer.left=Math.max(0,Math.ceil((timer.end-Date.now())/1000))}
 function startTimer(){enableFocusAudio();if(timer.running){refreshFocusLeft();if(!timer.left){finishFocus(true);return}timer.running=false}else{timer.active=true;timer.running=true;timer.end=Date.now()+timer.left*1000}render()}
-
-const bedtimeClock=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Belgrade',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-let lastBedtime='',bedtimeTone=null;
-function showBedtime(){
-  const dialog=$('bedtimeDialog');
-  if(!dialog.open)dialog.showModal();
-  if(bedtimeTone || !focusAudio || focusAudio.state!=='running')return;
-  const sampleRate=focusAudio.sampleRate;
-  const sound=focusAudio.createBuffer(1,4*sampleRate,sampleRate);
-  const samples=sound.getChannelData(0);
-  [740,880].forEach((hz,n)=>{
-    for(let i=0;i<sampleRate*.8;i++){
-      const t=i/sampleRate;
-      const phase=2*Math.PI*hz*t;
-      const envelope=Math.min(1,t/.025,(.8-t)/.06);
-      samples[Math.floor(n*.95*sampleRate)+i]=envelope*(.61*Math.sin(phase)+.09*Math.sin(3*phase));
-    }
-  });
-  bedtimeTone=focusAudio.createBufferSource();
-  bedtimeTone.buffer=sound;
-  bedtimeTone.loop=true;
-  bedtimeTone.connect(focusAudio.destination);
-  bedtimeTone.start();
-}
-function stopBedtime(){
-  if(bedtimeTone){bedtimeTone.stop();bedtimeTone.disconnect();bedtimeTone=null}
-  $('bedtimeDialog').close();
-}
-function checkBedtime(now=new Date()){
-  const stamp=bedtimeClock.format(now);
-  if(!stamp.endsWith('23:30') || lastBedtime===stamp)return;
-  try{if(localStorage.getItem('shougotsu-bedtime')===stamp)return}catch{}
-  lastBedtime=stamp;
-  try{localStorage.setItem('shougotsu-bedtime',stamp)}catch{}
-  showBedtime();
-}
-async function testBedtime(){
-  enableFocusAudio();
-  if(focusAudio){try{await focusAudio.resume()}catch{}}
-  showBedtime();
-}
-document.addEventListener('click',enableFocusAudio,{once:true,capture:true});
-document.addEventListener('keydown',enableFocusAudio,{once:true});
-setInterval(checkBedtime,5000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBedtime()});
 
 function resetTimer(){timer.running=false;timer.active=false;timer.left=timer.duration;render()}
 function finishFocus(natural=false){if(!timer.active)return;refreshFocusLeft();const elapsed=Math.max(0,timer.duration-timer.left);timer.running=false;timer.active=false;timer.left=timer.duration;if(elapsed>0){state.focus.push({day:date(),section:timer.section,minutes:elapsed/60,seconds:elapsed});save()}render();if(natural)playFocusEnd();notify(elapsed?'Фокус завершён · '+focusTime(elapsed)+' сохранено':'Фокус завершён')}
