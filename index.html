@@ -221,6 +221,7 @@ button:hover{filter:brightness(.88)}
 .home-statistics .card{min-width:0}
 @media(max-width:1180px){.home-statistics{grid-template-columns:1fr}}
 .dream-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:20px}.dream-gallery figure{margin:0;background:var(--paper);border-radius:20px;overflow:hidden;min-width:0}.dream-gallery img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#202c40}.dream-gallery figcaption{padding:12px 16px;display:grid;gap:4px}.dream-gallery figcaption a{color:var(--muted)}.dream-gallery figcaption small{font-size:11px}.dream-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dream-balance{display:grid;gap:5px;padding:18px;background:#202c40;border-radius:16px}.dream-balance strong{font-size:clamp(24px,3vw,36px);overflow-wrap:anywhere}.dream-plus{color:#9bc7ff}.dream-minus{color:#f4a4ac}@media(max-width:650px){.dream-gallery,.dream-balances{grid-template-columns:1fr}}
+.gym-program{margin-bottom:16px}.gym-tabs,.gym-date,.gym-options,.gym-links{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}.gym-check{display:inline-flex;align-items:center;gap:7px;cursor:pointer}.gym-check input{width:auto;margin:0}.gym-date input{width:auto}.gym-program details{margin-top:12px}.gym-program summary{cursor:pointer}.gym-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:15px}.gym-ex p,.gym-program p{margin:10px 0}.gym-media{display:flex;flex-wrap:wrap;gap:8px}.gym-media figure{margin:0;flex:1 1 90px;min-width:0}.gym-media img{display:block;width:100%;height:132px;object-fit:contain;background:#101621;border-radius:9px}.gym-media figcaption,.gym-media small{font-size:.83em}.gym-links a,.gym-program a,.gym-media small a{color:#bfd5ff}
 </style><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23202c40%22%2F%3E%3Cpath%20d%3D%22M44%2019c-4-4-9-6-14-5-7%200-12%204-12%2010%200%205%204%208%2013%2010%208%202%2012%205%2012%2010%200%206-5%2010-13%2010-6%200-11-2-15-6%22%20fill%3D%22none%22%20stroke%3D%22%23f3f7ff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20transform%3D%22translate(2%20-2)%22%2F%3E%3C%2Fsvg%3E"></head><body>
 <div class="shell"><aside class="sidebar"><div class="logo">Слава</div><nav class="nav" id="nav"></nav><div class="points-strip" aria-live="polite"><span>✦ Баллы</span><strong id="sidebarPoints">0</strong></div><div class="cloud-strip"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><button class="small" onclick="exportData()">Экспорт</button> <button class="small" onclick="file.click()">Импорт</button></div></aside>
 <main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Меню кабинета">☁</summary><div><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog id="modal" class="modal"><form id="form"><div class="cardhead"><h2 id="modalTitle"></h2><button type="button" class="icon" onclick="modal.close()">✕</button></div><div id="fields"></div><div class="row" style="margin-top:18px"><button id="saveEdit" type="button" class="primary grow">Сохранить</button><button type="button" onclick="modal.close()">Отмена</button></div></form></dialog>
@@ -699,7 +700,215 @@ function editMeal(id,d){
  $('saveEdit').onclick=commit;$('form').onsubmit=e=>{e.preventDefault();commit()};$('form').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();commit()}};$('modal').showModal();
 }
 
-function training(){return banner('Тренировки','Пока нет упражнений.')}
+const gymExercises={
+  "1": {
+    "name": "Присед в Смите",
+    "dose": "3 × 8–12",
+    "description": "Гриф на верхней части спины, стопы полностью на полу. Согни колени и тазобедренные суставы, опустись до удобной глубины и встань.",
+    "equipment": [
+      "https://shop.lifefitness.com/cdn/shop/files/outlet-signature-series-smith-charcoal-1000x1000.jpg?v=1748945161&width=600"
+    ],
+    "photo": "https://www.sportlife.es/uploads/static/sportlife/upload/images/paragrapharticle/16826/paragrapharticle--5ac21a0adb563.jpg",
+    "video": "https://www.muscleandstrength.com/exercises/smith-machine-squat.html"
+  },
+  "2": {
+    "name": "Сгибание ног сидя",
+    "dose": "3 × 10–15",
+    "description": "Зафиксируй бёдра под верхним валиком. Веди пятки вниз и назад, затем плавно распрями ноги.",
+    "equipment": [
+      "https://cdn.fitshop.co.uk/pictures/lifefitness/leg_curl_machines/SESS4194/insigniaseries-seated-leg-curl-titanium-l_1_1600.jpg"
+    ],
+    "photo": "https://legionathletics.com/wp-content/uploads/2022/12/Leg-Curl-before-after.png",
+    "video": "https://www.youtube.com/watch?v=jf9PBwwNAMs"
+  },
+  "3": {
+    "name": "Жим штанги на наклонной скамье",
+    "dose": "3 × 6–10",
+    "description": "Поставь стопы на пол. Опусти гриф к верхней части груди и выжми вверх. В исходном видео наклон скамьи около 45°.",
+    "equipment": [
+      "https://www.lifefitness.com.au/wp-content/uploads/2020/07/CS-HSBenchRack_OIB-hero.png"
+    ],
+    "photo": "https://cdn.mos.cms.futurecdn.net/WF28HbqkrYWgRV2nYpwqFL.jpg",
+    "video": "https://www.youtube.com/watch?v=2jFFCy8JBU8"
+  },
+  "5": {
+    "name": "Горизонтальная тяга в Row Machine",
+    "dose": "3 × 8–12",
+    "description": "Если есть подушка для груди, упрись в неё. Удобным хватом тяни рукоятки к корпусу, ведя локти назад. Плавно распрямляй руки.",
+    "equipment": [
+      "https://shop.lifefitness.com/cdn/shop/products/hammer-strength-plate-loaded-iso-later-rowing-machine-charcoal-black-1000x1000.jpg?v=1748945276&width=600"
+    ],
+    "photo": "https://d2rf5xu5rxzcu4.cloudfront.net/video_thumbnails/9b0ad6ed-3737-4ed0-87b6-66923127c874.jpg",
+    "video": "https://www.youtube.com/watch?v=KrNumOj3Otc"
+  },
+  "6": {
+    "name": "Тяга верхнего блока узким нейтральным хватом",
+    "dose": "3 × 8–12",
+    "description": "Возьмись за узкую рукоятку ладонями друг к другу. Веди локти вниз и тяни рукоятку к верхней части груди.",
+    "equipment": [
+      "https://trainingstation.co.uk/cdn/shop/products/hammer-strength-select-lat-pulldown-l_1200x.jpg?v=1670059072&width=600"
+    ],
+    "photo": "https://hips.hearstapps.com/hmg-prod/images/screen-shot-2023-03-08-at-2-22-06-pm-6408fb7eb067c.png",
+    "video": "https://www.youtube.com/watch?v=XFpT41748hM",
+    "demo": "https://www.menshealth.com/fitness/a20695579/close-grip-lat-pulldown/"
+  },
+  "7": {
+    "name": "Подъём руки в сторону на блоке",
+    "dose": "2 × 12–20",
+    "description": "Встань боком к кроссоверу и выставь блок примерно на высоте опущенной кисти. Поднимай одну рукоятку в сторону до уровня плеча.",
+    "equipment": [
+      "https://shop.lifefitness.com/cdn/shop/files/Life_Fitness-CMDAS-Charcoal-FrontView_1200x1200.jpg?v=1747942570&width=600"
+    ],
+    "photo": "https://i.ytimg.com/vi/MKe2vF802nc/maxresdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=f_OGBg2KxgY"
+  },
+  "8": {
+    "name": "Обратная «бабочка» одной рукой",
+    "dose": "2 × 12–15",
+    "description": "Выбери Rear Delt. Сядь боком, возьми рукоятку поперёк груди. Отведи руку в сторону и плавно верни.",
+    "equipment": [
+      "https://bestgymequipment.co.uk/cdn/shop/products/insigniaseries-pectoral-fly-rear-deltoid-titanium-l_1200x1840.jpg?v=1623867379&width=600"
+    ],
+    "photo": "https://firebasestorage.googleapis.com/v0/b/videotoblog-35c6e.appspot.com/o/%2Fusers%2F9FilrVpclpNAm3xtdhSq7HrQjPG3%2Fblogs%2Finitial_RCmxQD37sjgeXYO4tcFG_qpRGnTTcLpo%2Fscreenshots%2Fside-facing-rear-delt-range-e26818.webp?alt=media&token=4b0691d4-7be8-4617-9a59-e696c041a22c",
+    "video": "https://www.youtube.com/watch?v=zEuseRjS7vg",
+    "demo": "https://jeff-nippard-fitness.com/7-amazing-exercises-no-one-does-all-s-tier-ttclpo"
+  },
+  "9": {
+    "name": "Сгибание руки на бицепс с тросом за спиной",
+    "dose": "2 × 10–15",
+    "description": "Встань спиной к блоку. Согни локоть, подтягивая кисть к плечу. В ролике Ниппарда блок на высоте опущенной кисти, на фото он ниже.",
+    "equipment": [
+      "https://shop.lifefitness.com/cdn/shop/files/Life_Fitness-CMDAS-Charcoal-FrontView_1200x1200.jpg?v=1747942570&width=600"
+    ],
+    "photo": "https://legionathletics.com/wp-content/uploads/2024/02/Bayesian-Cable-Curl.png",
+    "video": "https://www.youtube.com/watch?v=aeS38n_Ht6A",
+    "demo": null,
+    "extra": "https://www.youtube.com/watch?v=XFpT41748hM"
+  },
+  "10": {
+    "name": "Разгибание рук из-за головы на блоке",
+    "dose": "2 × 10–15",
+    "description": "Встань спиной к блоку, канат за головой. Выпрями руки и плавно верни канат, удерживая локти примерно на месте.",
+    "equipment": [
+      "https://shop.lifefitness.com/cdn/shop/files/Life_Fitness-CMDAS-Charcoal-FrontView_1200x1200.jpg?v=1747942570&width=600",
+      "https://repfitness.com/cdn/shop/products/Shopify-TricepRope-Thumbnail.jpg?v=1647365651&width=450"
+    ],
+    "photo": "https://images.ctfassets.net/8zhgcy7gig93/yXKjOs2Ubb6Z3KQqxCyw8/b3a0ca3b01673e47b2e21e581a744045/Overhead_extension.png?fit=fill&h=1109&q=75&w=998",
+    "video": "https://www.youtube.com/watch?v=XFpT41748hM"
+  },
+  "11": {
+    "name": "Кикбэк на блоке",
+    "dose": "2 × 10–15",
+    "description": "Выпрями руку в локте, уводя кисть назад. На фото корпус наклонён вперёд, в исходном ролике Джефф слегка отклоняется назад.",
+    "equipment": [
+      "https://shop.lifefitness.com/cdn/shop/files/Life_Fitness-CMDAS-Charcoal-FrontView_1200x1200.jpg?v=1747942570&width=600"
+    ],
+    "photo": "https://cdn.shopify.com/s/files/1/0471/3332/7519/files/cable-triceps-kickback-header.jpg?v=1729029838",
+    "video": "https://www.youtube.com/watch?v=XFpT41748hM"
+  },
+  "12": {
+    "name": "«Молотки» с гантелями",
+    "dose": "3 × 10–15",
+    "description": "Держи ладони друг к другу, локти рядом с корпусом. Согни руки и плавно опусти гантели.",
+    "equipment": [
+      "https://assets.roguefitness.com/f_auto%2Cq_auto%2Cc_limit%2Cw_1600%2Cb_rgb%3Affffff/catalog/Conditioning/Strength%20Equipment/Dumbbells/XX17983/XX17983-H_dneu0o.png"
+    ],
+    "photo": "https://inursha.com/images/workout-moves/hammer-curl.jpg",
+    "video": "https://www.youtube.com/watch?v=B4RznoFvTl4"
+  },
+  "13": {
+    "name": "Разгибание рук с канатом вниз",
+    "dose": "3 × 10–15",
+    "description": "Встань лицом к верхнему блоку, локти у боков. Выпрями руки вниз и плавно верни канат.",
+    "equipment": [
+      "https://shop.lifefitness.com/cdn/shop/files/Life_Fitness-CMDAS-Charcoal-FrontView_1200x1200.jpg?v=1747942570&width=600",
+      "https://repfitness.com/cdn/shop/products/Shopify-TricepRope-Thumbnail.jpg?v=1647365651&width=450"
+    ],
+    "photo": "https://legionathletics.com/wp-content/uploads/2024/05/Triceps-Pushdown-before-after.png",
+    "video": "https://www.fittr.com/exercise-video/cable-pushdown-with-rope-attachment-2/"
+  },
+  "14": {
+    "name": "Жим ногами",
+    "dose": "3 × 10–15",
+    "description": "Поставь стопы на платформу. Сгибай ноги, пока таз остаётся на сиденье, затем выжми платформу.",
+    "equipment": [
+      "https://trainingstation.co.uk/cdn/shop/products/cs-sigpl_splllp-hero_600x.jpg?v=1724998751"
+    ],
+    "photo": "https://www.jimstoppani.com/storage/assets/00/78/1378_systemrichrich_filesrich_files000003543largejs-master-class-leg-press-graphic-1-rev.jpg",
+    "video": "https://www.youtube.com/watch?v=p5dCqF7wWUw"
+  },
+  "15": {
+    "name": "Подъём на носки у стены",
+    "dose": "2 × 12–20",
+    "description": "Стоя на полу, слегка придерживайся за стену. Подними пятки и плавно опусти. Когда 20 повторений на двух ногах даются легко, попробуй по одной.",
+    "equipment": [],
+    "photo": null,
+    "video": "https://www.thepelvicpt.com/videos/standing-calf-raises-marching",
+    "demo": "https://www.acefitness.org/resources/everyone/exercise-library/73/standing-calf-raises-wall/"
+  },
+  "4А": {
+    "name": "«Бабочка» на грудь",
+    "dose": "2 × 12–15",
+    "description": "Выбери режим Pec Fly. Сядь спиной к подушке, выставь рукоятки на высоте груди. Слегка согни локти и сведи руки перед собой по дуге.",
+    "equipment": [
+      "https://bestgymequipment.co.uk/cdn/shop/products/insigniaseries-pectoral-fly-rear-deltoid-titanium-l_1200x1840.jpg?v=1623867379&width=600"
+    ],
+    "photo": "https://builtwithscience.com/wp-content/uploads/2022/08/Do-not-let-your-shoulders-round-forward-on-the-machine-chest-flyes-1024x577.webp",
+    "video": "https://www.youtube.com/watch?v=eGjt4lk6g34",
+    "demo": "https://builtwithscience.com/fitness-tips/stop-doing-chest-flyes-like-this/"
+  },
+  "4Б": {
+    "name": "Жим гантелей лёжа",
+    "dose": "2 × 8–12",
+    "description": "Ляг на ровную скамью, поставь стопы на пол. Опусти гантели по сторонам от груди и выжми вверх.",
+    "equipment": [
+      "https://assets.roguefitness.com/f_auto%2Cq_auto%2Cc_limit%2Cw_1600%2Cb_rgb%3Affffff/catalog/Conditioning/Strength%20Equipment/Dumbbells/XX17983/XX17983-H_dneu0o.png"
+    ],
+    "photo": null,
+    "video": "https://www.youtube.com/watch?v=AduT4Eq-iP0",
+    "demo": "https://www.thefa.com/~/media/files/pdf/st-georges-park/fa-learning/training-in-winter-strength-programme-referees-mag-21.ashx#page=20"
+  }
+};
+
+const gymDays=['Понедельник','Среда','Пятница'];
+const gymOrder=[['3','1','5','2','7','9','10'],['12','13','14','6','4А','8','15'],['5','1','3','2','7','9','10']];
+const gymWeekday=new Date().getDay();
+let gymIndex=gymWeekday===3||gymWeekday===4?1:gymWeekday===5||gymWeekday===6?2:0;
+let gymMonday=focusMonday(gymWeekday===0?shift(date(),1):date());
+function gymDate(){return shift(gymMonday,gymIndex*2)}
+function gymRecord(){return state.gymSessions?.[gymDate()]||{}}
+function gymWrite(key,value){
+  state.gymSessions??={};
+  const entry=state.gymSessions[gymDate()]??={};
+  entry[key]=value;save();render();
+}
+function gymSequence(day,entry){
+  const list=gymOrder[day].map(id=>id==='1'&&entry.legs?'14':id==='10'&&day===2&&entry.arms?'11':id);
+  if(day===1&&entry.chest){list.splice(list.indexOf('4А'),1);list.splice(list.indexOf('13'),0,'4Б')}
+  return list;
+}
+function gymLink(url,label){return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>'}
+function gymImage(url,label,fallback){
+  return '<figure><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" referrerpolicy="no-referrer" src="'+esc(url)+'" alt="'+esc(label)+'" onerror="this.parentElement.hidden=true;this.closest(\'figure\').querySelector(\'small\').hidden=false"></a><figcaption>'+esc(label)+'</figcaption><small hidden>'+gymLink(fallback,'Открыть демонстрацию')+'</small></figure>';
+}
+function gymCard(id,entry){
+  const x=gymExercises[id];
+  const pics=x.equipment.map((url,i)=>gymImage(url,i?'Канат':'Оборудование',x.demo||x.video));
+  if(x.photo)pics.push(gymImage(x.photo,'Техника',x.demo||x.video));
+  const first=id==='1'&&gymIndex===0?' · впервые 2 × 6–8 без блинов':'';
+  return '<section class="card gym-ex"><div class="cardhead"><h2>№ '+id+' · '+x.name+'</h2><label class="gym-check"><input type="checkbox" onchange="gymWrite(\'done'+id+'\',this.checked)" '+(entry['done'+id]?'checked':'')+'> Сделано</label></div><strong>'+x.dose+first+'</strong><p>'+x.description+'</p><div class="gym-media">'+pics.join('')+'</div><div class="gym-links">'+gymLink(x.video,'Смотреть видео')+(x.demo?gymLink(x.demo,x.photo?'Демонстрация':'Фото и техника'):'')+(x.extra?gymLink(x.extra,'Исходный вариант'):'')+'</div></section>';
+}
+function gymChoice(key,label,entry){return '<label class="gym-check"><input type="checkbox" onchange="gymWrite(\''+key+'\',this.checked)" '+(entry[key]?'checked':'')+'> '+label+'</label>'}
+function training(){
+  const entry=gymRecord(),list=gymSequence(gymIndex,entry);
+  const tabs=gymDays.map((name,i)=>'<button aria-pressed="'+(gymIndex===i)+'" class="'+(gymIndex===i?'primary':'small')+'" onclick="gymIndex='+i+';render()">'+name+'</button>').join('');
+  let choices=gymIndex===1?gymChoice('chest','Вместо «бабочки» — жим гантелей',entry):gymChoice('legs','Вместо приседа — жим ногами',entry);
+  if(gymIndex===2)choices+=gymChoice('arms','Вместо разгибания из-за головы — кикбэк',entry);
+  const selector='<div class="gym-tabs">'+tabs+'</div><div class="gym-date"><label>Неделя от <input type="date" value="'+gymMonday+'" onchange="if(this.value){gymMonday=focusMonday(this.value);render()}"></label><b>'+gymDate().split('-').reverse().join('.')+' · Выполнено '+list.filter(id=>entry['done'+id]).length+' из '+list.length+'</b></div><div class="gym-options">'+choices+'</div>';
+  const notes='<details><summary>Рабочие подходы и отдых</summary><p>Первые две недели после перерыва можно делать по 2 рабочих подхода на упражнение. Отдых после приседов, жимов и тяг — 2–3 минуты, после изоляции — 1–2 минуты. Оставляй 2–3 повтора в запасе. Когда во всех подходах достигнешь верхней границы с хорошей техникой, добавь минимальный шаг веса. В односторонних упражнениях повторения указаны на каждую сторону.</p>'+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</details>';
+  const smith='<details><summary>Первый присед в Смите</summary><p>Начни без пояса и блинов. Выставь гриф чуть ниже плеч. Попроси сотрудника показать крюки и оба ограничителя. Поставь ограничители чуть ниже нижней точки и попробуй вернуть гриф на крюки до первого подхода.</p><p>Сделай 2 × 6–8 до комфортной глубины, с запасом повторений. Стартовое сопротивление зависит от модели. Если движение уверенное, в следующий раз добавь самый маленький вес. Если гриф тяжёлый или траектория неудобна, выбери жим ногами.</p>'+gymLink('https://kb.cybexintl.com/Assembly_Manuals/Strength/AI_SSM_Signature_Smith_Machine_English.pdf#page=3','Инструкция Life Fitness')+' · '+gymLink('https://pubmed.ncbi.nlm.nih.gov/2304406/','Исследование пояса')+'</details>';
+  return banner('Тренировки','Набор мышц · акцент на руки')+card('Программа на три дня',selector+notes+(gymIndex===1?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей. Он встанет перед разгибанием с канатом.</p>':smith),'','gym-program')+'<div class="gym-list">'+list.map(id=>gymCard(id,entry)).join('')+'</div>';
+}
 function render(){const oldBar=document.querySelector('.task-progress i');
 const oldWidth=oldBar?.style.width,oldDay=oldBar?.dataset.day;
 state.activities??=[];updateHabitPreset();state.brainScores??=[];state.speechNotes??={};state.warmups??={};state.gateRuns??={};updateMusicContent();for(const task of state.tasks)if(task.section==='Английский'||task.section==='Состояние')task.section='Главное';else if(task.section==='Блог и контент')task.section='Медийка';for(const session of state.focus)if(session.section==='Блог и контент')session.section='Медийка';nav();$('app').innerHTML=({home,week,habits,dream,work,blog,nutrition,training}[page])();updateClock();
