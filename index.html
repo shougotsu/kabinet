@@ -198,7 +198,23 @@ button:hover{filter:brightness(.88)}
 .legend-closed{background:#536f9c}
 .legend-partial{border-color:#89a9dc}
 .home-statistics{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:15px;min-width:0}
-.sp-stack{display:grid;gap:15px;min-width:0}.sp-stack form{display:grid;gap:10px}.sp-stack code,.sp-track{overflow-wrap:anywhere}.sp-track{display:flex;align-items:center;gap:14px}.sp-track img{width:72px;height:72px;object-fit:contain}.sp-stack summary{cursor:pointer}.home-statistics .card{min-width:0}
+.sp-stack{display:grid;gap:15px;min-width:0}.sp-stack form{display:grid;gap:10px}.sp-stack code,.sp-track{overflow-wrap:anywhere}.sp-track{display:flex;align-items:center;gap:14px}.sp-track img{width:72px;height:72px;object-fit:contain}.sp-stack summary{cursor:pointer}
+.home-statistics .sp-stack{align-self:stretch;grid-template-rows:auto 1fr}
+.sp-panel{container-type:inline-size;transition:background-color .75s ease;display:flex;flex-direction:column}
+.sp-panel #spotify-body{flex:1;display:grid;align-content:center}
+.sp-stage{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(12px,4cqw,36px);align-items:center;color:#fff;padding-block:12px;font-family:system-ui,sans-serif}
+.sp-release{text-align:center;min-width:0;overflow-wrap:anywhere}
+.sp-release img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.sp-release a{color:inherit}.sp-release strong{display:block;font-size:clamp(16px,4cqw,28px)}
+.sp-time{display:flex;align-items:center;gap:6px;margin:10px 0;font:11px system-ui;font-variant-numeric:tabular-nums}
+.sp-time progress{width:0;flex:1;height:4px;accent-color:white}
+.sp-lines{max-height:17rem;overflow:auto;overscroll-behavior:contain;font-size:clamp(16px,4cqw,31px);font-weight:680;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere}
+.sp-lines p{margin:.55em 0;color:#ffffff85}.sp-lines p.current{color:white;text-shadow:0 0 10px #ffffff38;animation:sp-line-in .55s ease-out}
+@keyframes sp-line-in{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.sp-panel{transition:none}.sp-lines p.current{animation:none}}
+@container(max-width:310px){.sp-stage{grid-template-columns:1fr}.sp-release img{max-width:180px;margin:auto}.sp-lines{max-height:10rem}}
+
+.home-statistics .card{min-width:0}
 @media(max-width:1180px){.home-statistics{grid-template-columns:1fr}}
 .dream-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:20px}.dream-gallery figure{margin:0;background:var(--paper);border-radius:20px;overflow:hidden;min-width:0}.dream-gallery img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#202c40}.dream-gallery figcaption{padding:12px 16px;display:grid;gap:4px}.dream-gallery figcaption a{color:var(--muted)}.dream-gallery figcaption small{font-size:11px}.dream-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dream-balance{display:grid;gap:5px;padding:18px;background:#202c40;border-radius:16px}.dream-balance strong{font-size:clamp(24px,3vw,36px);overflow-wrap:anywhere}.dream-plus{color:#9bc7ff}.dream-minus{color:#f4a4ac}@media(max-width:650px){.dream-gallery,.dream-balances{grid-template-columns:1fr}}
 </style><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23202c40%22%2F%3E%3Cpath%20d%3D%22M44%2019c-4-4-9-6-14-5-7%200-12%204-12%2010%200%205%204%208%2013%2010%208%202%2012%205%2012%2010%200%206-5%2010-13%2010-6%200-11-2-15-6%22%20fill%3D%22none%22%20stroke%3D%22%23f3f7ff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20transform%3D%22translate(2%20-2)%22%2F%3E%3C%2Fsvg%3E"></head><body>
@@ -387,10 +403,10 @@ let spView='', spStatus='', spBusy=false, spNext=0;
 function spotifyCard(){
   const action=spAuth?'<button class="small" onclick="spDisconnect()">Отключить</button>':'';
   const setup='<details><summary>Подключить Spotify</summary><form onsubmit="spConnect(event)"><p>В <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Dashboard</a> создай приложение с Web API. В Redirect URIs укажи <code>'+spRedirect+'</code>.</p><label>Client ID<input name="client" required pattern="[a-fA-F0-9]{32}" value="'+esc(localStorage.getItem(spPrefix+'client')||'')+'"></label><button class="primary">Войти через Spotify</button></form></details>';
-  return card('Spotify · Сейчас играет','<div id="spotify-body">'+(spAuth?(spView||'Проверяю воспроизведение…'):setup)+'</div><small id="spotify-status" role="status">'+esc(spStatus)+'</small>',action);
+  return card('Spotify · Сейчас играет','<div id="spotify-body">'+(spAuth?(spView||'Проверяю воспроизведение…'):setup)+'</div><small id="spotify-status" role="status">'+esc(spStatus)+'</small>',action,'sp-panel');
 }
 function spDisconnect(){
-  spAuth=null;localStorage.removeItem(spPrefix+'auth');spView='';spStatus='';spNext=0;render();
+  spSong=null;spAuth=null;localStorage.removeItem(spPrefix+'auth');spView='';spStatus='';spNext=0;render();
 }
 const spBase64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 async function spConnect(event){
@@ -423,14 +439,80 @@ async function spInit(){
   try{spAuth=await spToken({client_id:pending.client,code,redirect_uri:spRedirect,code_verifier:pending.verifier,grant_type:'authorization_code'});localStorage.setItem(spPrefix+'auth',JSON.stringify(spAuth))}
   catch{spStatus='Не удалось завершить вход. Попробуй подключиться ещё раз.'}
 }
+
+let spSong=null;
+function spParseLyrics(text){
+  const lines=[];
+  for(const row of (text||'').split('\n')){
+    const words=row.replace(/\[\d+:\d+(?:[.:]\d+)?\]/g,'').trim();
+    for(const match of row.matchAll(/\[(\d+):(\d+)(?:[.:](\d+))?\]/g)){
+      lines.push({at:(Number(match[1])*60+Number(match[2])+Number('0.'+(match[3]||0)))*1000,words});
+    }
+  }
+  return lines.sort((a,b)=>a.at-b.at);
+}
+async function spLoadLyrics(song,track){
+  const query=new URLSearchParams({track_name:track.name,artist_name:track.artists[0]?.name||'',album_name:track.album?.name||'',duration:Math.round(track.duration_ms/1000)});
+  try{
+    const response=await fetch('https://lrclib.net/api/get?'+query,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    song.lines=spParseLyrics(data.syncedLyrics);
+    song.fallback=data.instrumental?'Инструментал':data.plainLyrics||'Текст пока недоступен.';
+  }catch{song.fallback='Текст пока недоступен.'}
+  if(song===spSong)spTick();
+}
+function spTint(img){
+  const song=spSong;
+  if(!song||song.color||img.dataset.key!==song.key)return;
+  try{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=16;
+    const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0,16,16);
+    const pixels=ctx.getImageData(0,0,16,16).data;
+    let r=0,g=0,b=0,total=0;
+    for(let i=0;i<pixels.length;i+=4){
+      const [red,green,blue]=pixels.subarray(i,i+3);
+      const weight=1+Math.max(red,green,blue)-Math.min(red,green,blue);
+      r+=red*weight;g+=green*weight;b+=blue*weight;total+=weight;
+    }
+    song.color='rgb('+[r,g,b].map(v=>Math.round(12+v/total*.33)).join(',')+')';spTick();
+  }catch{}
+}
+function spTimeLabel(ms){const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function spTick(){
+  if(document.hidden||page!=='home')return;
+  const panel=document.querySelector('.sp-panel');if(!panel)return;
+  const song=spSong;
+  panel.style.backgroundColor=song?.color||'';
+  const box=$('sp-lines');if(!song||!box)return;
+  const pos=Math.min(song.duration,song.pos+(song.playing?performance.now()-song.clock:0));
+  $('sp-elapsed').textContent=spTimeLabel(pos);$('sp-bar').value=pos;
+  const i=song.lines.findLastIndex(line=>line.at<=pos);
+  const token=song.key+'|'+i+'|'+song.lines.length+'|'+song.fallback;
+  if(box.dataset.token===token)return;
+  box.dataset.token=token;
+  if(!song.lines.length){box.textContent=song.fallback;return}
+  const start=Math.max(0,i-1);
+  box.replaceChildren(...song.lines.slice(start,Math.max(3,i+3)).map((line,j)=>{
+    const p=document.createElement('p');p.textContent=line.words||'♪';if(start+j===i)p.className='current';return p;
+  }));
+  const active=box.querySelector('.current');
+  if(active)box.scrollTop=Math.max(0,active.offsetTop-box.offsetTop-box.clientHeight*.25);
+}
 function spTrack(data){
   const track=data?.item;
-  if(!data?.is_playing||!track||track.type!=='track')return 'Сейчас музыка не играет.';
+  if(!track||track.type!=='track'){spSong=null;return 'Сейчас музыка не играет.'}
+  const key=track.uri||track.id||[track.name,track.artists[0]?.name,track.duration_ms].join('|');
+  if(spSong?.key!==key){
+    spSong={key,lines:[],fallback:'Ищу текст…',duration:track.duration_ms||1};
+    spLoadLyrics(spSong,track);
+  }
+  Object.assign(spSong,{pos:data.progress_ms||0,clock:performance.now(),playing:data.is_playing});
   const cover=track.album?.images?.find(img=>/^https:\/\/i\.scdn\.co\//.test(img.url));
   const link=track.external_urls?.spotify;
   const name=esc(track.name),artists=esc(track.artists.map(a=>a.name).join(', '));
   const title=/^https:\/\/open\.spotify\.com\/track\//.test(link)?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+name+'</a>':name;
-  return '<div class="sp-track">'+(cover?'<img src="'+esc(cover.url)+'" alt="">':'')+'<div><strong>'+title+'</strong><div class="muted">'+artists+'</div></div></div>';
+  return '<div class="sp-stage"><div class="sp-release">'+(cover?'<img crossorigin="anonymous" data-key="'+esc(key)+'" src="'+esc(cover.url)+'" alt="" onload="spTint(this)" onerror="if(this.hasAttribute(\'crossorigin\')){this.removeAttribute(\'crossorigin\');this.src=this.src}">':'')+'<div class="sp-time"><span id="sp-elapsed"></span><progress id="sp-bar" aria-label="Позиция в треке" max="'+spSong.duration+'"></progress><span>'+spTimeLabel(spSong.duration)+'</span></div><strong>'+title+'</strong>'+artists+(data.is_playing?'':' · Пауза')+'</div><div class="sp-lines" id="sp-lines"></div></div>';
 }
 async function spPoll(){
   if(document.hidden||page!=='home'||!spAuth||spBusy||Date.now()<spNext)return;
@@ -448,14 +530,14 @@ async function spPoll(){
     if(res.status===429){spNext=Date.now()+Math.max(10,Number(res.headers.get('Retry-After'))||60)*1000;throw new Error('Spotify попросил подождать. Обновление продолжится автоматически.')}
     if(res.status===403)throw new Error('Проверь Premium у владельца приложения и доступ аккаунта в Spotify Dashboard.');
     if(!res.ok)throw new Error('Spotify временно недоступен.');
-    const view=spTrack(res.status===204?null:await res.json());
+    const playback=res.status===204?null:await res.json();
     if(auth!==spAuth)return;
-    spView=view;spStatus='';
+    spView=spTrack(playback);spStatus='';
   }catch(error){
     if(auth!==spAuth)return;
     if(error.status===400||error.status===401){spDisconnect();spStatus='Доступ истёк. Подключи Spotify заново.'}
-    else {spView='';spStatus=error.message||'Не удалось обновить трек.'}
-  }finally{spBusy=false;if(page==='home'){if(spAuth&&$('spotify-body'))$('spotify-body').innerHTML=spView;if($('spotify-status'))$('spotify-status').textContent=spStatus}}
+    else {spSong=null;spView='';spStatus=error.message||'Не удалось обновить трек.'}
+  }finally{spBusy=false;if(page==='home'){const body=$('spotify-body');if(spAuth&&body&&body._spMarkup!==spView){body.innerHTML=spView;body._spMarkup=spView}spTick();if($('spotify-status'))$('spotify-status').textContent=spStatus}}
 }
 
 function weekReviewCard(){let current=date(),start=shift(current,-6),list=state.tasks.filter(t=>t.day>=start&&t.day<=current),n=list.filter(t=>t.done).length;return card('Итоги последних 7 дней','<div class="metric-row"><div><strong>'+n+'/'+list.length+'</strong><small>Задачи</small></div><div><strong>'+Array.from({length:7},(_,i)=>shift(start,i)).filter(d=>state.days[d]?.closed===true).length+'</strong><small>Закрытые дни</small></div><div><strong>'+focusTime(focusSeconds())+'</strong><small>Время в фокусе</small></div></div>')}
@@ -604,7 +686,7 @@ if(bar){
   if(oldDay===selectedDay && oldWidth!==bar.style.width && bar.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     bar.animate([{width:oldWidth},{width:bar.style.width}],{duration:560,easing:'cubic-bezier(.22,.75,.25,1)'});
 }
-}render();animateSection();save();initCloud();spInit().then(()=>{if(page==='home')render();spPoll()});setInterval(spPoll,2500);document.addEventListener('visibilitychange',spPoll);function refreshJournalDate(){
+}render();animateSection();save();initCloud();spInit().then(()=>{if(page==='home')render();spPoll()});setInterval(spPoll,2500);setInterval(spTick,250);document.addEventListener('visibilitychange',spPoll);function refreshJournalDate(){
   const current=date();
   if(current===today)return;
   const previous=today;
