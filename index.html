@@ -211,7 +211,8 @@ button:hover{filter:brightness(.88)}
 .sp-time progress::-webkit-progress-bar{background:transparent}
 .sp-time progress::-webkit-progress-value{background:white;border-radius:6px}
 .sp-time progress::-moz-progress-bar{background:white;border-radius:6px}
-.sp-lines{position:relative;max-height:17rem;overflow:auto;overscroll-behavior:contain;font-size:clamp(17px,4.25cqw,33px);font-weight:680;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere}
+.sp-lines::-webkit-scrollbar{display:none}
+.sp-lines{position:relative;max-height:17rem;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;font-size:clamp(17px,4.25cqw,33px);font-weight:680;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere}
 .sp-lines p{margin:.55em 0;color:#ffffff85;transition:color .75s ease,text-shadow .75s ease}
 .sp-lines p.current{color:white;text-shadow:0 0 10px #ffffff38}
 @media(prefers-reduced-motion:reduce){.sp-panel,.sp-lines p{transition:none}}
