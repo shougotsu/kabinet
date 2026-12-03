@@ -898,7 +898,7 @@ const gymExercises={
 };
 
 const gymDays=['Понедельник','Среда','Пятница'];
-const gymOrder=[['3','1','5','2','7','9','10'],['12','13','14','6','4А','8','15'],['5','1','3','2','7','9','10']];
+const gymOrder=[['3','14','5','2','7','9','10'],['12','13','14','6','4А','8','15'],['5','14','3','2','7','9','10']];
 const gymStart='2026-12-04';
 const gymOffsets=[3,5,0]; // Monday and Wednesday follow the Friday that opens each cycle.
 const gymLocalDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Belgrade',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -915,14 +915,14 @@ function gymSelectDate(value){
 let gymIndex,gymFriday;
 gymSelectDate(gymLocalDate.format(new Date()));
 function gymDate(){return shift(gymFriday,gymOffsets[gymIndex])}
-function gymRecord(){return state.gymSessions?.[gymDate()]||{}}
+function gymRecord(){const entry=state.gymSessions?.[gymDate()]||{};return gymIndex!==1&&entry.done14===undefined&&entry.done1!==undefined?{...entry,done14:entry.done1}:entry}
 function gymWrite(key,value){
   state.gymSessions??={};
   const entry=state.gymSessions[gymDate()]??={};
-  entry[key]=value;save();render();
+  entry[key]=value;if(key==='done14'&&gymIndex!==1&&Object.prototype.hasOwnProperty.call(entry,'done1'))entry.done1=value;save();render();
 }
 function gymSequence(day,entry){
-  const list=gymOrder[day].map(id=>id==='1'&&entry.legs?'14':id==='10'&&day===2&&entry.arms?'11':id);
+  const list=gymOrder[day].map(id=>id==='10'&&day===2&&entry.arms?'11':id);
   if(day===1&&entry.chest){list[list.indexOf('4А')]='4Б'}
   return list;
 }
@@ -934,7 +934,7 @@ function gymCard(id,entry,position){
   const x=gymExercises[id];
   const pics=x.equipment.map((url,i)=>gymImage(url,i?'Канат':'Оборудование',x.demo||x.video));
   if(x.photo)pics.push(gymImage(x.photo,'Техника',x.demo||x.video));
-  const first=id==='1'&&gymIndex===0?' · впервые 2 × 6–8 без блинов':'';
+  const first='';
   return '<section class="card gym-ex"><div class="cardhead"><h2>'+position+'. '+x.name+'</h2><label class="gym-check"><input type="checkbox" onchange="gymWrite(\'done'+id+'\',this.checked)" '+(entry['done'+id]?'checked':'')+'> Сделано</label></div><strong>'+x.dose+first+'</strong><p>'+x.description+'</p><div class="gym-media">'+pics.join('')+'</div><div class="gym-links">'+gymLink(x.video,x.videoLabel)+(x.demo?gymLink(x.demo,x.photo?'Демонстрация':'Фото и техника'):'')+(x.extra?gymLink(x.extra,x.extraLabel||'Исходный вариант'):'')+'</div>'+(x.videoNote?'<small>'+esc(x.videoNote)+'</small>':'')+'</section>';
 }
 function gymChoice(key,label,entry){return '<label class="gym-check"><input type="checkbox" onchange="gymWrite(\''+key+'\',this.checked)" '+(entry[key]?'checked':'')+'> '+label+'</label>'}
@@ -942,12 +942,11 @@ function training(){
   const entry=gymRecord(),list=gymSequence(gymIndex,entry);
   const tabs=[2,0,1].map(i=>'<button aria-pressed="'+(gymIndex===i)+'" class="'+(gymIndex===i?'primary':'small')+'" onclick="gymIndex='+i+';render()">'+gymDays[i]+' · '+fmt(shift(gymFriday,gymOffsets[i]))+'</button>').join('');
   const stepWeek=direction=>'<button class="small" aria-label="'+(direction<0?'Предыдущая неделя':'Следующая неделя')+'" '+(direction<0&&gymFriday===gymStart?'disabled':'')+' onclick="gymSelectDate(shift(gymFriday,'+(7*direction)+'));render()">'+(direction<0?'‹':'›')+'</button>';
-  let choices=gymIndex===1?gymChoice('chest','Вместо «бабочки» — жим гантелей',entry):gymChoice('legs','Вместо приседа — жим ногами',entry);
+  let choices=gymIndex===1?gymChoice('chest','Вместо «бабочки» — жим гантелей',entry):'';
   if(gymIndex===2)choices+=gymChoice('arms','Вместо разгибания из-за головы — кикбэк',entry);
   const selector='<div class="gym-tabs">'+stepWeek(-1)+tabs+stepWeek(1)+'</div><div class="gym-date"><label>Дата тренировки <input type="date" min="'+gymStart+'" value="'+gymDate()+'" onchange="gymSelectDate(this.value||gymStart);render()"></label><b>'+gymDate().split('-').reverse().join('.')+' · Выполнено '+list.filter(id=>entry['done'+id]).length+' из '+list.length+'</b></div><div class="gym-options">'+choices+'</div>';
-  const notes='<details><summary>Рабочие подходы и отдых</summary><p>Первые две недели после перерыва можно делать по 2 рабочих подхода на упражнение. Отдых после приседов, жимов и тяг — 2–3 минуты, после изоляции — 1–2 минуты. Оставляй 2–3 повтора в запасе. Когда во всех подходах достигнешь верхней границы с хорошей техникой, добавь минимальный шаг веса. В односторонних упражнениях повторения указаны на каждую сторону.</p>'+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</details>';
-  const smith='<details><summary>Первый присед в Смите</summary><p>Начни без пояса и блинов. Выставь гриф чуть ниже плеч. Попроси сотрудника показать крюки и оба ограничителя. Поставь ограничители чуть ниже нижней точки и попробуй вернуть гриф на крюки до первого подхода.</p><p>Сделай 2 × 6–8 до комфортной глубины, с запасом повторений. Стартовое сопротивление зависит от модели. Если движение уверенное, в следующий раз добавь самый маленький вес. Если гриф тяжёлый или траектория неудобна, выбери жим ногами.</p>'+gymLink('https://kb.cybexintl.com/Assembly_Manuals/Strength/AI_SSM_Signature_Smith_Machine_English.pdf#page=3','Инструкция Life Fitness')+' · '+gymLink('https://pubmed.ncbi.nlm.nih.gov/2304406/','Исследование пояса')+'</details>';
-  return banner('Тренировки','Набор мышц · акцент на руки')+card('Программа на три дня',selector+notes+(gymIndex===1?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':smith),'','gym-program')+'<div class="gym-list">'+list.map((id,index)=>gymCard(id,entry,index+1)).join('')+'</div>';
+  const notes='<details><summary>Рабочие подходы и отдых</summary><p>Первые две недели после перерыва можно делать по 2 рабочих подхода на упражнение. Отдых после жимов и тяг — 2–3 минуты, после изоляции — 1–2 минуты. Оставляй 2–3 повтора в запасе. Когда во всех подходах достигнешь верхней границы с хорошей техникой, добавь минимальный шаг веса. В односторонних упражнениях повторения указаны на каждую сторону.</p>'+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</details>';
+  return banner('Тренировки','Набор мышц · акцент на руки')+card('Программа на три дня',selector+notes+(gymIndex===1?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':''),'','gym-program')+'<div class="gym-list">'+list.map((id,index)=>gymCard(id,entry,index+1)).join('')+'</div>';
 }
 function render(){const oldBar=document.querySelector('.task-progress i');
 const oldWidth=oldBar?.style.width,oldDay=oldBar?.dataset.day;
