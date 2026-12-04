@@ -211,6 +211,19 @@ button:hover{filter:brightness(.88)}
 .sp-time progress::-webkit-progress-bar{background:transparent}
 .sp-time progress::-webkit-progress-value{background:white;border-radius:6px}
 .sp-time progress::-moz-progress-bar{background:white;border-radius:6px}
+.sp-panel .sp-header-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.sp-controls{display:flex;justify-content:center;align-items:center;gap:clamp(3px,2cqw,12px);margin:8px 0}
+.sp-controls button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;flex:0 1 38px;min-width:0;border:0;border-radius:50%;background:transparent;color:#fff;box-shadow:none}
+.sp-controls button svg{width:21px;height:21px;flex:none}
+.sp-controls button:not(:disabled):hover{background:#ffffff25}
+.sp-controls button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sp-controls button:disabled{opacity:.36;cursor:default}
+.sp-controls .sp-play{width:46px;height:46px;flex-basis:46px;background:#fff;color:#152032}
+.sp-controls .sp-play:not(:disabled):hover{background:#e8edf4}
+.sp-controls button[aria-pressed=true]{color:#6ee7a1}
+.sp-controls button[aria-pressed=true]::after{content:'';position:absolute;bottom:1px;width:4px;height:4px;border-radius:50%;background:currentColor}
+.sp-control-note{display:block;text-align:center;margin:3px 0 7px;color:inherit;opacity:.82;font-size:11px;line-height:1.4}
+.sp-control-note:empty,.sp-controls button[hidden]{display:none}
 .sp-lines::-webkit-scrollbar{display:none}
 .sp-lines{position:relative;max-height:17rem;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;font-size:clamp(17px,4.25cqw,33px);font-weight:680;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere}
 .sp-lines p{margin:.55em 0;color:#ffffff85;transition:color .75s ease,text-shadow .75s ease}
@@ -404,32 +417,37 @@ function agendaCard(){const items=[...state.tasks.filter(x=>x.day===selectedDay)
 const spPrefix='kabinet.spotify.';
 const spRedirect='https://shougotsu.github.io/kabinet/';
 let spAuth=JSON.parse(localStorage.getItem(spPrefix+'auth')||'null');
-let spView='', spStatus='', spBusy=false, spNext=0;
+const spScopes='user-read-currently-playing user-read-playback-state user-modify-playback-state';
+let spView='', spStatus='', spBusy=false, spNext=0, spPlayback=null, spCommandBusy=false, spCommandStatus='', spCommandStatusUntil=0, spRateUntil=0;
+const spCanControl=()=>!!spAuth&&['user-read-playback-state','user-modify-playback-state'].every(scope=>(spAuth.scope||'').split(/\s+/).includes(scope));
 function spotifyCard(){
-  const action=spAuth?'<button class="small" onclick="spDisconnect()">Отключить</button>':'';
+  const action=spAuth?'<div class="sp-header-actions">'+(!spCanControl()?'<button class="small" onclick="spAuthorize(spAuth.client)">Обновить доступ</button>':'')+'<button class="small" onclick="spDisconnect()">Отключить</button></div>':'';
   const setup='<details><summary>Подключить Spotify</summary><form onsubmit="spConnect(event)"><p>В <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Dashboard</a> создай приложение с Web API. В Redirect URIs укажи <code>'+spRedirect+'</code>.</p><label>Client ID<input name="client" required pattern="[a-fA-F0-9]{32}" value="'+esc(localStorage.getItem(spPrefix+'client')||'')+'"></label><button class="primary">Войти через Spotify</button></form></details>';
-  return card('Spotify · Сейчас играет','<div id="spotify-body">'+(spAuth?(spView||'Проверяю воспроизведение…'):setup)+'</div><small id="spotify-status" role="status">'+esc(spStatus)+'</small>',action,'sp-panel');
+  return card('Spotify · Сейчас играет','<div id="spotify-body">'+(spAuth?(spView||'Проверяю воспроизведение…'):setup)+'</div>'+(spAuth?(spCanControl()?spControlsMarkup():'<small class="sp-control-note">Для кнопок плеера нажми «Обновить доступ» и разреши управление Spotify.</small>'):'')+'<small id="spotify-status" role="status">'+esc(spCommandStatus||spStatus)+'</small>',action,'sp-panel');
 }
 function spDisconnect(){
-  spSong=null;spAuth=null;localStorage.removeItem(spPrefix+'auth');spView='';spStatus='';spNext=0;render();
+  spSong=null;spPlayback=null;spAuth=null;localStorage.removeItem(spPrefix+'auth');spView='';spStatus='';spCommandStatus='';spNext=0;spRateUntil=0;render();
 }
 const spBase64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 async function spConnect(event){
   event.preventDefault();
-  const client=event.target.elements.client.value.trim();
+  return spAuthorize(event.target.elements.client.value.trim());
+}
+async function spAuthorize(client){
+  if(!client)return;
   const verifier=spBase64(crypto.getRandomValues(new Uint8Array(48)));
   const state='spotify-'+crypto.randomUUID();
   const challenge=spBase64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
   localStorage.setItem(spPrefix+'client',client);
   sessionStorage.setItem(spPrefix+'pending',JSON.stringify({client,verifier,state}));
-  const params=new URLSearchParams({client_id:client,response_type:'code',scope:'user-read-currently-playing',redirect_uri:spRedirect,state,code_challenge:challenge,code_challenge_method:'S256'});
+  const params=new URLSearchParams({client_id:client,response_type:'code',scope:spScopes,redirect_uri:spRedirect,state,code_challenge:challenge,code_challenge_method:'S256'});
   location.assign('https://accounts.spotify.com/authorize?'+params);
 }
 async function spToken(params){
   const res=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams(params)});
   if(!res.ok){const error=new Error('Spotify не обновил доступ.');error.status=res.status;throw error}
   const data=await res.json();
-  return {client:params.client_id,access:data.access_token,refresh:data.refresh_token||params.refresh_token,expires:Date.now()+data.expires_in*1000};
+  return {client:params.client_id,access:data.access_token,refresh:data.refresh_token||params.refresh_token,expires:Date.now()+data.expires_in*1000,scope:data.scope??(params.grant_type==='authorization_code'?spScopes:(spAuth?.scope||''))};
 }
 async function spInit(){
   const url=new URL(location.href), params=url.searchParams;
@@ -441,7 +459,7 @@ async function spInit(){
   if(!pending||pending.state!==state){spStatus='Открой подключение заново в этой вкладке.';return}
   sessionStorage.removeItem(spPrefix+'pending');
   if(!code){spStatus='Вход отменён.';return}
-  try{spAuth=await spToken({client_id:pending.client,code,redirect_uri:spRedirect,code_verifier:pending.verifier,grant_type:'authorization_code'});localStorage.setItem(spPrefix+'auth',JSON.stringify(spAuth))}
+  try{spAuth=await spToken({client_id:pending.client,code,redirect_uri:spRedirect,code_verifier:pending.verifier,grant_type:'authorization_code'});localStorage.setItem(spPrefix+'auth',JSON.stringify(spAuth));spPlayback=null;spSong=null;spView='';spStatus='';spNext=0;spRateUntil=0}
   catch{spStatus='Не удалось завершить вход. Попробуй подключиться ещё раз.'}
 }
 
@@ -487,11 +505,14 @@ function spTimeLabel(ms){const sec=Math.floor(ms/1000);return Math.floor(sec/60)
 function spTick(){
   if(document.hidden||page!=='home')return;
   const panel=document.querySelector('.sp-panel');if(!panel)return;
+  const controls=$('sp-controls');
+  if(controls&&!controls._synced)spSyncControls();
   const song=spSong;
   panel.style.backgroundColor=song?.color||'';
   const box=$('sp-lines');if(!song||!box)return;
   const pos=Math.min(song.duration,song.pos+(song.playing?performance.now()-song.clock:0));
   $('sp-elapsed').textContent=spTimeLabel(pos);$('sp-bar').value=pos;
+  const paused=$('sp-paused');if(paused)paused.textContent=song.playing?'':' · Пауза';
   const i=song.lines.findLastIndex(line=>line.at<=pos);
   if(!song.lines.length){
     if(box.textContent!==song.fallback)box.textContent=song.fallback;
@@ -536,32 +557,131 @@ function spTrack(data){
   const link=track.external_urls?.spotify;
   const name=esc(track.name),artists=esc(track.artists.map(a=>a.name).join(', '));
   const title=/^https:\/\/open\.spotify\.com\/track\//.test(link)?'<a href="'+esc(link)+'" target="_blank" rel="noopener">'+name+'</a>':name;
-  return '<div class="sp-stage"><div class="sp-release">'+(cover?'<img crossorigin="anonymous" data-key="'+esc(key)+'" src="'+esc(cover.url)+'" alt="" onload="spTint(this)" onerror="if(this.hasAttribute(\'crossorigin\')){this.removeAttribute(\'crossorigin\');this.src=this.src}">':'')+'<div class="sp-time"><span id="sp-elapsed"></span><progress id="sp-bar" aria-label="Позиция в треке" max="'+spSong.duration+'"></progress><span>'+spTimeLabel(spSong.duration)+'</span></div><strong>'+title+'</strong>'+artists+(data.is_playing?'':' · Пауза')+'</div><div class="sp-lines" id="sp-lines"></div></div>';
+  return '<div class="sp-stage"><div class="sp-release">'+(cover?'<img crossorigin="anonymous" data-key="'+esc(key)+'" src="'+esc(cover.url)+'" alt="" onload="spTint(this)" onerror="if(this.hasAttribute(\'crossorigin\')){this.removeAttribute(\'crossorigin\');this.src=this.src}">':'')+'<div class="sp-time"><span id="sp-elapsed"></span><progress id="sp-bar" aria-label="Позиция в треке" max="'+spSong.duration+'"></progress><span>'+spTimeLabel(spSong.duration)+'</span></div><strong>'+title+'</strong>'+artists+'<span id="sp-paused"></span></div><div class="sp-lines" id="sp-lines"></div></div>';
 }
-async function spPoll(){
-  if(document.hidden||page!=='home'||!spAuth||spBusy||Date.now()<spNext)return;
-  spBusy=true;spNext=Date.now()+10000;
+const spIcons={
+  previous:'<path fill="currentColor" stroke="none" d="M5 5h3v14H5zM19 5v14L8 12z"/>',
+  next:'<path fill="currentColor" stroke="none" d="M16 5h3v14h-3zM5 5v14l11-7z"/>',
+  play:'<path fill="currentColor" stroke="none" d="M8 4v16l14-8z"/>',
+  pause:'<path fill="currentColor" stroke="none" d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+  repeat:'<path d="M3 11V9a4 4 0 0 1 4-4h12m-4-3 4 3-4 3M21 13v2a4 4 0 0 1-4 4H5m4-3-4 3 4 3"/>',
+  track:'<path d="M3 11V9a4 4 0 0 1 4-4h12m-4-3 4 3-4 3M21 13v2a4 4 0 0 1-4 4H5m4-3-4 3 4 3"/><path d="M11 11l1.5-1v5"/>',
+  shuffle:'<path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3.5-2 5-5m3-5c1-1.5 2.5-2 4-2h3m-3-3 3 3-3 3"/>'
+};
+function spIcon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+spIcons[name]+'</svg>'}
+function spControlsMarkup(){
+  return '<div class="sp-controls" id="sp-controls" role="group" aria-label="Управление Spotify">'+['shuffle','previous','toggle','next','repeat'].map(name=>'<button type="button" id="sp-ctl-'+name+'" class="'+(name==='toggle'?'sp-play':'')+'" onclick="spCommand(\''+name+'\')" disabled'+(name==='shuffle'?' hidden':'')+'>'+spIcon(name==='toggle'?'play':name)+'</button>').join('')+'</div><small class="sp-control-note" id="sp-control-note"></small>';
+}
+function spDisallowed(data,action){return (data?.actions?.disallows||data?.actions||{})[action]===true}
+function spControlModel(data){
+  const playable=data?.device&&data.device.is_active!==false&&!data.device.is_restricted;
+  const allowed=action=>!!playable&&!spDisallowed(data,action);
+  const repeat=data?.repeat_state||'off';
+  const repeatModes=repeat==='off'?['context','track']:repeat==='context'?['track','off']:['off','context'];
+  const nextRepeat=repeatModes.find(mode=>mode==='track'?allowed('toggling_repeat_track'):mode==='context'?allowed('toggling_repeat_context'):allowed(repeat==='track'?'toggling_repeat_track':'toggling_repeat_context'));
+  const playlist=data?.context?.type==='playlist'||data?.context?.uri==='spotify:collection:tracks';
+  return {
+    previous:{icon:'previous',label:'Предыдущий трек',enabled:allowed('skipping_prev')},
+    toggle:{icon:data?.is_playing?'pause':'play',label:data?.is_playing?'Пауза':'Воспроизвести',enabled:allowed(data?.is_playing?'pausing':'resuming')},
+    next:{icon:'next',label:'Следующий трек',enabled:allowed('skipping_next')},
+    repeat:{icon:repeat==='track'?'track':'repeat',label:('Повтор: '+({off:'выключен',context:'весь контекст',track:'один трек'}[repeat]||'выключен')+(nextRepeat?' · '+({off:'выключить',context:'повторять контекст',track:'повторять трек'}[nextRepeat]):'')),pressed:repeat!=='off',enabled:!!nextRepeat,next:nextRepeat},
+    shuffle:{icon:'shuffle',label:'Перемешивание: '+(data?.shuffle_state?'выключить':'включить'),pressed:!!data?.shuffle_state,enabled:!!playlist&&allowed('toggling_shuffle'),hidden:!playlist}
+  };
+}
+function spSyncControls(){
+  const row=$('sp-controls');if(!row)return;
+  row._synced=true;
+  const model=spControlModel(spPlayback),locked=spBusy||spCommandBusy||Date.now()<spRateUntil;
+  for(const [name,info] of Object.entries(model)){
+    const button=$('sp-ctl-'+name);if(!button)continue;
+    button.disabled=locked||!info.enabled;
+    button.hidden=!!info.hidden;
+    if(button.dataset.icon!==info.icon){button.innerHTML=spIcon(info.icon);button.dataset.icon=info.icon}
+    button.title=info.label;button.setAttribute('aria-label',info.label);
+    if('pressed' in info)button.setAttribute('aria-pressed',String(info.pressed));
+  }
+  const note=$('sp-control-note');
+  if(note)note.textContent=!spPlayback?.device||spPlayback.device.is_active===false?'Открой Spotify на любом устройстве и запусти трек.':spPlayback.device?.is_restricted?'Это устройство не принимает команды Spotify.':!model.shuffle.hidden?'Shuffle — обычное перемешивание. Web API не различает Smart Shuffle: включай его в приложении Spotify.':'';
+}
+function spPaint(){
+  if(page!=='home')return;
+  const body=$('spotify-body');
+  if(spAuth&&body&&body._spMarkup!==spView){if(!spView||body.innerHTML!==spView)body.innerHTML=spView;body._spMarkup=spView}
+  spSyncControls();spTick();
+  if($('spotify-status'))$('spotify-status').textContent=spCommandStatus||spStatus;
+}
+async function spRefresh(auth){
+  const next=await spToken({client_id:auth.client,grant_type:'refresh_token',refresh_token:auth.refresh});
+  if(auth!==spAuth)return null;
+  const couldControl=spCanControl();spAuth=next;localStorage.setItem(spPrefix+'auth',JSON.stringify(next));if(couldControl!==spCanControl()&&page==='home')render();return next;
+}
+function spBackoff(res){
+  spRateUntil=Date.now()+Math.max(10,Number(res.headers.get('Retry-After'))||60)*1000;
+  spNext=spRateUntil;
+  return new Error('Spotify попросил подождать. Попробуй чуть позже.');
+}
+async function spCommand(name){
+  if(!spCanControl()||spBusy||spCommandBusy||Date.now()<spRateUntil)return;
+  const model=spControlModel(spPlayback),info=model[name];if(!info?.enabled)return;
+  const params=new URLSearchParams();
+  // Send commands to the device displayed by the last playback state.
+  if(spPlayback.device.id)params.set('device_id',spPlayback.device.id);
+  let path=name,method='PUT';
+  if(name==='toggle')path=spPlayback.is_playing?'pause':'play';
+  else if(name==='previous'||name==='next')method='POST';
+  else if(name==='repeat')params.set('state',info.next);
+  else if(name==='shuffle')params.set('state',String(!spPlayback.shuffle_state));
+  spCommandBusy=true;spCommandStatus='';spPaint();
   let auth=spAuth;
   try{
-    if(auth.expires<Date.now()+30000){
-      const next=await spToken({client_id:auth.client,grant_type:'refresh_token',refresh_token:auth.refresh});
-      if(auth!==spAuth)return;
-      spAuth=auth=next;localStorage.setItem(spPrefix+'auth',JSON.stringify(auth));
-    }
-    const res=await fetch('https://api.spotify.com/v1/me/player/currently-playing',{headers:{Authorization:'Bearer '+auth.access},cache:'no-store'});
+    if(auth.expires<Date.now()+30000){const next=await spRefresh(auth);if(!next)return;auth=next}
+    if(!spCanControl())throw new Error('Обнови разрешения Spotify.');
+    const query=params.toString(),url='https://api.spotify.com/v1/me/player/'+path+(query?'?'+query:'');
+    const send=()=>fetch(url,{method,headers:{Authorization:'Bearer '+auth.access},signal:AbortSignal.timeout(12000)});
+    let res=await send();
     if(auth!==spAuth)return;
-    if(res.status===401){auth.expires=0;throw new Error('Обновляю доступ…')}
-    if(res.status===429){spNext=Date.now()+Math.max(10,Number(res.headers.get('Retry-After'))||60)*1000;throw new Error('Spotify попросил подождать. Обновление продолжится автоматически.')}
+    if(res.status===401){
+      const next=await spRefresh(auth);if(!next)return;auth=next;
+      if(!spCanControl())throw new Error('Обнови разрешения Spotify.');
+      res=await send();if(auth!==spAuth)return;
+    }
+    if(res.status===429)throw spBackoff(res);
+    if(res.status===404)throw new Error('Нет активного устройства. Открой Spotify и запусти трек.');
+    if(res.status===403)throw new Error('Spotify не разрешил действие. Проверь Premium, доступ аккаунта и устройство.');
+    if(!res.ok)throw new Error('Не удалось выполнить команду Spotify.');
+    // Spotify Connect state may take a moment to reflect a successful command.
+    await new Promise(resolve=>setTimeout(resolve,350));
+  }catch(error){
+    if(auth===spAuth){spCommandStatus=error.message||'Не удалось выполнить команду Spotify.';spCommandStatusUntil=Date.now()+8000}
+  }finally{
+    spCommandBusy=false;
+    if(auth===spAuth){spNext=spRateUntil||0;await spPoll(true)}
+    spPaint();
+  }
+}
+async function spPoll(afterCommand=false){
+  if(document.hidden||page!=='home'||!spAuth||spBusy||spCommandBusy||Date.now()<spNext||Date.now()<spRateUntil)return;
+  spBusy=true;spNext=Date.now()+(afterCommand===true?2500:10000);spSyncControls();
+  let auth=spAuth;
+  try{
+    if(auth.expires<Date.now()+30000){const next=await spRefresh(auth);if(!next)return;auth=next}
+    const full=spCanControl();
+    const res=await fetch('https://api.spotify.com/v1/me/player'+(full?'':'/currently-playing'),{headers:{Authorization:'Bearer '+auth.access},cache:'no-store',signal:AbortSignal.timeout(12000)});
+    if(auth!==spAuth)return;
+    if(res.status===401){auth.expires=0;spNext=Date.now()+2500;throw new Error('Обновляю доступ…')}
+    if(res.status===429){spBackoff(res);throw new Error('Spotify попросил подождать. Обновление продолжится автоматически.')}
     if(res.status===403)throw new Error('Проверь Premium у владельца приложения и доступ аккаунта в Spotify Dashboard.');
     if(!res.ok)throw new Error('Spotify временно недоступен.');
     const playback=res.status===204?null:await res.json();
     if(auth!==spAuth)return;
-    spView=spTrack(playback);spStatus='';
+    spPlayback=full?playback:null;spView=spTrack(playback);spStatus='';
+    if(afterCommand!==true&&spCommandStatus&&Date.now()>=Math.max(spRateUntil,spCommandStatusUntil))spCommandStatus='';
+    if(Date.now()>=spRateUntil)spRateUntil=0;
   }catch(error){
     if(auth!==spAuth)return;
     if(error.status===400||error.status===401){spDisconnect();spStatus='Доступ истёк. Подключи Spotify заново.'}
-    else {spSong=null;spView='';spStatus=error.message||'Не удалось обновить трек.'}
-  }finally{spBusy=false;if(page==='home'){const body=$('spotify-body');if(spAuth&&body&&body._spMarkup!==spView){body.innerHTML=spView;body._spMarkup=spView}spTick();if($('spotify-status'))$('spotify-status').textContent=spStatus}}
+    else {spPlayback=null;spSong=null;spView='';spStatus=error.message||'Не удалось обновить трек.'}
+  }finally{spBusy=false;spPaint()}
 }
 
 function weekReviewCard(){let current=date(),start=shift(current,-6),list=state.tasks.filter(t=>t.day>=start&&t.day<=current),n=list.filter(t=>t.done).length;return card('Итоги последних 7 дней','<div class="metric-row"><div><strong>'+n+'/'+list.length+'</strong><small>Задачи</small></div><div><strong>'+Array.from({length:7},(_,i)=>shift(start,i)).filter(d=>state.days[d]?.closed===true).length+'</strong><small>Закрытые дни</small></div><div><strong>'+focusTime(focusSeconds())+'</strong><small>Время в фокусе</small></div></div>')}
