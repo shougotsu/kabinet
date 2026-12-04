@@ -223,7 +223,7 @@ button:hover{filter:brightness(.88)}
 .sp-controls button[aria-pressed=true]{color:#6ee7a1}
 .sp-controls button[aria-pressed=true]::after{content:'';position:absolute;bottom:1px;width:4px;height:4px;border-radius:50%;background:currentColor}
 .sp-control-note{display:block;text-align:center;margin:3px 0 7px;color:inherit;opacity:.82;font-size:11px;line-height:1.4}
-.sp-control-note:empty,.sp-controls button[hidden]{display:none}
+.sp-control-note:empty{display:none}
 .sp-lines::-webkit-scrollbar{display:none}
 .sp-lines{position:relative;max-height:17rem;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;font-size:clamp(17px,4.25cqw,33px);font-weight:680;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere}
 .sp-lines p{margin:.55em 0;color:#ffffff85;transition:color .75s ease,text-shadow .75s ease}
@@ -565,12 +565,11 @@ const spIcons={
   play:'<path fill="currentColor" stroke="none" d="M8 4v16l14-8z"/>',
   pause:'<path fill="currentColor" stroke="none" d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
   repeat:'<path d="M3 11V9a4 4 0 0 1 4-4h12m-4-3 4 3-4 3M21 13v2a4 4 0 0 1-4 4H5m4-3-4 3 4 3"/>',
-  track:'<path d="M3 11V9a4 4 0 0 1 4-4h12m-4-3 4 3-4 3M21 13v2a4 4 0 0 1-4 4H5m4-3-4 3 4 3"/><path d="M11 11l1.5-1v5"/>',
-  shuffle:'<path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3.5-2 5-5m3-5c1-1.5 2.5-2 4-2h3m-3-3 3 3-3 3"/>'
+  track:'<path d="M3 11V9a4 4 0 0 1 4-4h12m-4-3 4 3-4 3M21 13v2a4 4 0 0 1-4 4H5m4-3-4 3 4 3"/><path d="M11 11l1.5-1v5"/>'
 };
 function spIcon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+spIcons[name]+'</svg>'}
 function spControlsMarkup(){
-  return '<div class="sp-controls" id="sp-controls" role="group" aria-label="Управление Spotify">'+['shuffle','previous','toggle','next','repeat'].map(name=>'<button type="button" id="sp-ctl-'+name+'" class="'+(name==='toggle'?'sp-play':'')+'" onclick="spCommand(\''+name+'\')" disabled'+(name==='shuffle'?' hidden':'')+'>'+spIcon(name==='toggle'?'play':name)+'</button>').join('')+'</div><small class="sp-control-note" id="sp-control-note"></small>';
+  return '<div class="sp-controls" id="sp-controls" role="group" aria-label="Управление Spotify">'+['previous','toggle','next','repeat'].map(name=>'<button type="button" id="sp-ctl-'+name+'" class="'+(name==='toggle'?'sp-play':'')+'" onclick="spCommand(\''+name+'\')" disabled>'+spIcon(name==='toggle'?'play':name)+'</button>').join('')+'</div><small class="sp-control-note" id="sp-control-note"></small>';
 }
 function spDisallowed(data,action){return (data?.actions?.disallows||data?.actions||{})[action]===true}
 function spControlModel(data){
@@ -579,13 +578,11 @@ function spControlModel(data){
   const repeat=data?.repeat_state||'off';
   const repeatModes=repeat==='off'?['context','track']:repeat==='context'?['track','off']:['off','context'];
   const nextRepeat=repeatModes.find(mode=>mode==='track'?allowed('toggling_repeat_track'):mode==='context'?allowed('toggling_repeat_context'):allowed(repeat==='track'?'toggling_repeat_track':'toggling_repeat_context'));
-  const playlist=data?.context?.type==='playlist'||data?.context?.uri==='spotify:collection:tracks';
   return {
     previous:{icon:'previous',label:'Предыдущий трек',enabled:allowed('skipping_prev')},
     toggle:{icon:data?.is_playing?'pause':'play',label:data?.is_playing?'Пауза':'Воспроизвести',enabled:allowed(data?.is_playing?'pausing':'resuming')},
     next:{icon:'next',label:'Следующий трек',enabled:allowed('skipping_next')},
-    repeat:{icon:repeat==='track'?'track':'repeat',label:('Повтор: '+({off:'выключен',context:'весь контекст',track:'один трек'}[repeat]||'выключен')+(nextRepeat?' · '+({off:'выключить',context:'повторять контекст',track:'повторять трек'}[nextRepeat]):'')),pressed:repeat!=='off',enabled:!!nextRepeat,next:nextRepeat},
-    shuffle:{icon:'shuffle',label:'Перемешивание: '+(data?.shuffle_state?'выключить':'включить'),pressed:!!data?.shuffle_state,enabled:!!playlist&&allowed('toggling_shuffle'),hidden:!playlist}
+    repeat:{icon:repeat==='track'?'track':'repeat',label:('Повтор: '+({off:'выключен',context:'весь контекст',track:'один трек'}[repeat]||'выключен')+(nextRepeat?' · '+({off:'выключить',context:'повторять контекст',track:'повторять трек'}[nextRepeat]):'')),pressed:repeat!=='off',enabled:!!nextRepeat,next:nextRepeat}
   };
 }
 function spSyncControls(){
@@ -595,13 +592,12 @@ function spSyncControls(){
   for(const [name,info] of Object.entries(model)){
     const button=$('sp-ctl-'+name);if(!button)continue;
     button.disabled=locked||!info.enabled;
-    button.hidden=!!info.hidden;
     if(button.dataset.icon!==info.icon){button.innerHTML=spIcon(info.icon);button.dataset.icon=info.icon}
     button.title=info.label;button.setAttribute('aria-label',info.label);
     if('pressed' in info)button.setAttribute('aria-pressed',String(info.pressed));
   }
   const note=$('sp-control-note');
-  if(note)note.textContent=!spPlayback?.device||spPlayback.device.is_active===false?'Открой Spotify на любом устройстве и запусти трек.':spPlayback.device?.is_restricted?'Это устройство не принимает команды Spotify.':!model.shuffle.hidden?'Shuffle — обычное перемешивание. Web API не различает Smart Shuffle: включай его в приложении Spotify.':'';
+  if(note)note.textContent=!spPlayback?.device||spPlayback.device.is_active===false?'Открой Spotify на любом устройстве и запусти трек.':spPlayback.device?.is_restricted?'Это устройство не принимает команды Spotify.':'';
 }
 function spPaint(){
   if(page!=='home')return;
@@ -630,7 +626,6 @@ async function spCommand(name){
   if(name==='toggle')path=spPlayback.is_playing?'pause':'play';
   else if(name==='previous'||name==='next')method='POST';
   else if(name==='repeat')params.set('state',info.next);
-  else if(name==='shuffle')params.set('state',String(!spPlayback.shuffle_state));
   spCommandBusy=true;spCommandStatus='';spPaint();
   let auth=spAuth;
   try{
