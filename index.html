@@ -935,7 +935,8 @@ function gymCard(id,entry,position){
   const pics=x.equipment.map((url,i)=>gymImage(url,i?'Канат':'Оборудование',x.demo||x.video));
   if(x.photo)pics.push(gymImage(x.photo,'Техника',x.demo||x.video));
   const first='';
-  return '<section class="card gym-ex"><div class="cardhead"><h2>'+position+'. '+x.name+'</h2><label class="gym-check"><input type="checkbox" onchange="gymWrite(\'done'+id+'\',this.checked)" '+(entry['done'+id]?'checked':'')+'> Сделано</label></div><strong>'+x.dose+first+'</strong><p>'+x.description+'</p><div class="gym-media">'+pics.join('')+'</div><div class="gym-links">'+gymLink(x.video,x.videoLabel)+(x.demo?gymLink(x.demo,x.photo?'Демонстрация':'Фото и техника'):'')+(x.extra?gymLink(x.extra,x.extraLabel||'Исходный вариант'):'')+'</div>'+(x.videoNote?'<small>'+esc(x.videoNote)+'</small>':'')+'</section>';
+  const kind=['1','3','5','6','14','4Б'].includes(id)?'Базовое упражнение':'Изолирующее упражнение';
+  return '<section class="card gym-ex"><div class="cardhead"><h2>'+position+'. '+x.name+'</h2><label class="gym-check"><input type="checkbox" onchange="gymWrite(\'done'+id+'\',this.checked)" '+(entry['done'+id]?'checked':'')+'> Сделано</label></div><p class="gym-kind" style="margin:0 0 8px;font-size:0.9em;opacity:0.8">'+kind+'</p><strong>'+x.dose+first+'</strong><p>'+x.description+'</p><div class="gym-media">'+pics.join('')+'</div><div class="gym-links">'+gymLink(x.video,x.videoLabel)+(x.demo?gymLink(x.demo,x.photo?'Демонстрация':'Фото и техника'):'')+(x.extra?gymLink(x.extra,x.extraLabel||'Исходный вариант'):'')+'</div>'+(x.videoNote?'<small>'+esc(x.videoNote)+'</small>':'')+'</section>';
 }
 function gymChoice(key,label,entry){return '<label class="gym-check"><input type="checkbox" onchange="gymWrite(\''+key+'\',this.checked)" '+(entry[key]?'checked':'')+'> '+label+'</label>'}
 function training(){
