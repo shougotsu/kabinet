@@ -506,7 +506,7 @@ dialog.journal-date-pop button{min-height:36px;border-radius:9px}
 .week .reorder-task>.tasktext{grid-column:3;grid-row:1;min-width:0;width:auto;max-width:none;overflow-wrap:break-word;word-break:normal}
 .week .reorder-task>.task-actions{grid-column:4;grid-row:1;align-self:center;display:flex;flex-wrap:nowrap;gap:2px}
 @media(max-width:700px){.week .task-row.reorder-task{grid-template-columns:16px 22px minmax(0,1fr)}.week .reorder-task>.task-actions{grid-column:3;grid-row:2;justify-self:end}}
-</style></head><body>
+</style><style>.dream-total{display:grid;gap:6px;background:#202c40;border-radius:18px;padding:22px;margin-bottom:12px}.dream-total strong{font-size:clamp(32px,5vw,56px);line-height:1.15;overflow-wrap:anywhere}.dream-total span,.dream-total small{color:#a9bad0}.dream-balances.dream-converted{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.dream-converted .dream-balance{min-width:0;padding:clamp(8px,2vw,16px)}.dream-converted .dream-balance strong{font-size:clamp(14px,2.4vw,30px);overflow-wrap:anywhere}.dream-fx-note{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;color:#9daec6;margin-top:10px}.dream-fx-note a{color:inherit}@media(max-width:420px){.dream-converted .dream-balance{padding:8px 6px}.dream-converted .dream-balance small{font-size:10px}}</style></head><body>
 <div class="shell"><aside class="sidebar"><div class="logo">Слава</div><nav class="nav" id="nav"></nav><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><button class="small" onclick="exportData()">Экспорт</button><button class="small" onclick="file.click()">Импорт</button><div class="side-cloud"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div></div></aside>
 <main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Меню кабинета">☁</summary><div><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog id="modal" class="modal"><form id="form"><div class="cardhead editor-header"><div class="editor-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div><div class="editor-heading"><span class="editor-kicker">Мой кабинет</span><h2 id="modalTitle"></h2></div><button type="button" class="icon ui-action" aria-label="Закрыть окно" title="Закрыть" onclick="modal.close()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="fields"></div><div class="editor-footer"><button type="button" class="editor-cancel" onclick="modal.close()">Отмена</button><button id="saveEdit" type="button" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Сохранить</button></div></form></dialog>
 <script type="application/json" id="embeddedState">null</script>
@@ -679,12 +679,30 @@ function dreamTotals(entries,currency){
   return {balance,earned};
 }
 function dreamMoney(cents,currency){return new Intl.NumberFormat('ru-RU',{style:'currency',currency}).format(cents/100)}
+const dreamFxKey='kabinet.fx.eur.v1';
+function validDreamFx(x){return x&&Number.isFinite(x.RSD)&&x.RSD>0&&Number.isFinite(x.RUB)&&x.RUB>0&&Number.isFinite(x.updated)&&x.updated>0&&Number.isFinite(x.next);}
+let dreamFx=null,dreamFxBusy=false,dreamFxAttempt=0,dreamFxError=false;
+try{const cached=JSON.parse(localStorage.getItem(dreamFxKey)||'null');if(validDreamFx(cached))dreamFx=cached}catch{}
+function dreamBalanceMarkup(entries){
+ const currencies=['EUR','RSD','RUB'],names={EUR:'Евро',RSD:'Динары',RUB:'Рубли'},balances=Object.fromEntries(currencies.map(c=>[c,dreamTotals(entries,c).balance]));
+ const rates=dreamFx?{EUR:1,RSD:dreamFx.RSD,RUB:dreamFx.RUB}:null;
+ const total=rates?currencies.reduce((sum,c)=>sum+balances[c]/rates[c],0):null;
+ const amount=c=>total===null?'—':dreamMoney(total*rates[c],c);
+ const status=dreamFx?'Курс от '+new Date(dreamFx.updated*1000).toLocaleString('ru-RU')+(dreamFxError||Date.now()>=dreamFx.next*1000?' · последний сохранённый курс':' · обновляется автоматически'):(dreamFxError?'Курс недоступен. Повторим автоматически.':'Загружаю актуальный курс…');
+ return '<div class="dream-total"><small>Общая сумма накоплений</small><strong>'+amount('EUR')+'</strong><span>Все валюты в пересчёте на евро</span></div><div class="dream-balances dream-converted">'+currencies.map(c=>'<div class="dream-balance"><small>'+names[c]+' · '+c+'</small><strong>'+amount(c)+'</strong><small>Общая сумма</small></div>').join('')+'</div><div class="dream-fx-note"><span>'+esc(status)+'</span><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></div>';
+}
+async function refreshDreamFx(){
+ if(page!=='dream'||document.hidden||dreamFxBusy)return;
+ const now=Date.now();if(dreamFx&&now<dreamFx.next*1000)return;if(now-dreamFxAttempt<3600000&&dreamFxAttempt)return;
+ dreamFxAttempt=now;dreamFxBusy=true;
+ try{const res=await fetch('https://open.er-api.com/v6/latest/EUR',{signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error('FX');const data=await res.json();const next={RSD:data.rates?.RSD,RUB:data.rates?.RUB,updated:data.time_last_update_unix,next:data.time_next_update_unix};if(data.result!=='success'||data.base_code!=='EUR'||!validDreamFx(next))throw Error('FX');dreamFx=next;dreamFxError=false;try{localStorage.setItem(dreamFxKey,JSON.stringify(next))}catch{}}
+ catch{dreamFxError=true}finally{dreamFxBusy=false;const el=document.getElementById('dreamFxBalance');if(page==='dream'&&el)el.innerHTML=dreamBalanceMarkup(state.dreamEntries||[])}
+}
 function dream(){
   const entries=state.dreamEntries||[];
-  const currencies=['EUR','RSD','RUB'];
-  const stats=currencies.map(c=>{const t=dreamTotals(entries,c);return '<div class="dream-balance"><small>'+c+' · Сейчас в копилке</small><strong>'+dreamMoney(t.balance,c)+'</strong><small>Всего заработано: '+dreamMoney(t.earned,c)+'</small></div>'}).join('');
+  const stats=dreamBalanceMarkup(entries);
   const history=entries.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(e=>'<div class="task"><div class="tasktext"><b>'+esc(e.title||dreamKinds[e.kind])+'</b><small class="task-meta">'+esc(fmt(e.day))+' · '+esc(dreamKinds[e.kind])+'</small></div><strong class="'+(e.kind==='expense'?'dream-minus':'dream-plus')+'">'+(e.kind==='expense'?'−':'+')+dreamMoney(e.cents,e.currency)+'</strong><button class="icon" onclick="editDream(\''+esc(e.id)+'\')" title="Изменить">✎</button><button class="icon" onclick="remove(\'dreamEntries\',\''+esc(e.id)+'\')" title="Удалить">×</button></div>').join('');
-  return banner('Накопления','Личные финансы')+card('Цели на жизнь','<div class="savings-goals"><div class="savings-goal"><span class="savings-goal-num">01</span><div><small>Первый этап</small><strong>Переехать в свою квартиру и жить самостоятельно</strong></div></div><div class="savings-goal"><span class="savings-goal-num">02</span><div><small>Следующий этап</small><strong>Переехать в Валенсию, Испания</strong></div></div></div>','','savings-goals-card')+card('Копилка','<div class="dream-balances">'+stats+'</div><p class="muted" style="margin:12px 0">Заработок и подарки увеличивают баланс, расходы уменьшают его. Валюты считаются отдельно.</p>'+history+(entries.length?'':'<p class="muted">Пока нет записей. Начни с текущих накоплений.</p>'),'<button class="primary" onclick="editDream()">＋ Добавить запись</button>');
+  return banner('Накопления','Личные финансы')+card('Цели на жизнь','<div class="savings-goals"><div class="savings-goal"><span class="savings-goal-num">01</span><div><small>Первый этап</small><strong>Переехать в свою квартиру и жить самостоятельно</strong></div></div><div class="savings-goal"><span class="savings-goal-num">02</span><div><small>Следующий этап</small><strong>Переехать в Валенсию, Испания</strong></div></div></div>','','savings-goals-card')+card('Копилка','<div id="dreamFxBalance">'+stats+'</div><p class="muted" style="margin:12px 0">Заработок и подарки увеличивают баланс, расходы уменьшают его. Изменение курса меняет только оценку общей суммы.</p>'+history+(entries.length?'':'<p class="muted">Пока нет записей. Начни с текущих накоплений.</p>'),'<button class="primary" onclick="editDream()">＋ Добавить запись</button>');
 }
 function editDream(id){
   const entries=state.dreamEntries||[];
@@ -1392,7 +1410,7 @@ const journalDateObserver=new MutationObserver(()=>{if(journalDateOpen&&!journal
 journalDateObserver.observe(document.body,{childList:true,subtree:true});
 function render(){const oldBar=document.querySelector('.task-progress i');
 const oldWidth=oldBar?.style.width,oldDay=oldBar?.dataset.day;
-state.activities??=[];updateHabitPreset();purgeDevelopment(state);state.gateRuns??={};updateMusicContent();for(const task of state.tasks)if(task.section==='Английский'||task.section==='Состояние')task.section='Главное';else if(task.section==='Блог и контент')task.section='Медийка';for(const session of state.focus)if(session.section==='Блог и контент')session.section='Медийка';nav();$('app').innerHTML=({home,week,dream,blog,sport}[page])();updateClock();refreshHomeWeather();
+state.activities??=[];updateHabitPreset();purgeDevelopment(state);state.gateRuns??={};updateMusicContent();for(const task of state.tasks)if(task.section==='Английский'||task.section==='Состояние')task.section='Главное';else if(task.section==='Блог и контент')task.section='Медийка';for(const session of state.focus)if(session.section==='Блог и контент')session.section='Медийка';nav();$('app').innerHTML=({home,week,dream,blog,sport}[page])();updateClock();refreshHomeWeather();refreshDreamFx();
 const bar=document.querySelector('.task-progress i');
 if(bar){
   bar.dataset.day=selectedDay;
@@ -1414,7 +1432,7 @@ if(bar){
   }
   render();
 }
-setInterval(refreshJournalDate,30000);setInterval(refreshHomeWeather,60000);
+setInterval(refreshJournalDate,30000);setInterval(refreshDreamFx,60000);document.addEventListener('visibilitychange',refreshDreamFx);setInterval(refreshHomeWeather,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshJournalDate()});
 </script><script>
 function persistTaskOrder(rows){
