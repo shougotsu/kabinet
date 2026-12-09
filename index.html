@@ -1434,13 +1434,20 @@ function startTaskOrder(e,handle){
  if(e.button!==0||!e.isPrimary)return;e.preventDefault();
  const row=handle.closest('.reorder-task'),parent=row.parentElement,initial=Array.from(parent.querySelectorAll(':scope > .reorder-task'));
  if(initial.length<2)return;
- let moved=false,y=e.clientY;handle.setPointerCapture(e.pointerId);row.classList.add('task-dragging');
- const move=ev=>{if(ev.pointerId!==e.pointerId)return;if(!moved&&Math.abs(ev.clientY-y)<5)return;moved=true;
+ const pointer=e.pointerId;let moved=false,y=e.clientY,finished=false;
+ // Capture on the stationary day card, not the row being moved.
+ parent.setPointerCapture(pointer);row.classList.add('task-dragging');
+ const move=ev=>{if(ev.pointerId!==pointer||finished)return;if(!moved&&Math.abs(ev.clientY-y)<5)return;moved=true;
  const rows=Array.from(parent.querySelectorAll(':scope > .reorder-task')).filter(r=>r!==row);
  const target=rows.find(r=>ev.clientY<r.getBoundingClientRect().top+r.getBoundingClientRect().height/2);
  if(target){if(row.nextElementSibling!==target)parent.insertBefore(row,target)}else if(rows.length&&rows.at(-1).nextElementSibling!==row)rows.at(-1).after(row);
  };
- const finish=ev=>{if(ev.pointerId!==e.pointerId)return;handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',finish);handle.removeEventListener('pointercancel',cancel);handle.removeEventListener('lostpointercapture',cancel);row.classList.remove('task-dragging');if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId);if(ev.type!=='pointerup'){initial.forEach(r=>parent.append(r));return}if(moved)persistTaskOrder(Array.from(parent.querySelectorAll(':scope > .reorder-task')))};
- const cancel=ev=>finish(ev);handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',cancel);handle.addEventListener('lostpointercapture',cancel);
+ const finish=ev=>{if(ev.pointerId!==pointer||finished)return;finished=true;
+ parent.removeEventListener('pointermove',move);parent.removeEventListener('pointerup',finish);parent.removeEventListener('pointercancel',finish);parent.removeEventListener('lostpointercapture',finish);
+ row.classList.remove('task-dragging');if(parent.hasPointerCapture(pointer))parent.releasePointerCapture(pointer);
+ if(ev.type!=='pointerup'){initial.forEach(r=>parent.append(r));return}
+ if(moved)persistTaskOrder(Array.from(parent.querySelectorAll(':scope > .reorder-task')));
+ };
+ parent.addEventListener('pointermove',move);parent.addEventListener('pointerup',finish);parent.addEventListener('pointercancel',finish);parent.addEventListener('lostpointercapture',finish);
 }
 </script></body></html>
