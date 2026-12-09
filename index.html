@@ -386,6 +386,33 @@ body,button,input,select,textarea{font-family:var(--ui-font)}
 .savings-goal small{color:#94a6bf;font-size:11px}
 .savings-goal strong{font-size:14px;font-weight:600;line-height:1.5}
 @media(max-width:600px){.savings-goals{grid-template-columns:1fr}}
+
+.dream-balances{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.dream-balances{grid-template-columns:1fr}}
+.journal-date-wrap{display:inline-flex;position:relative;min-width:0;max-width:100%;vertical-align:middle}
+.journal-date-wrap.grow{flex:1}
+.journal-date-wrap input[type=date]{position:absolute!important;opacity:0!important;pointer-events:none;width:100%!important;height:100%!important;inset:0;margin:0;z-index:-1}
+.journal-date-button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:10px 13px;border:1px solid #354156;border-radius:11px;background:#101622;color:#e7effb;text-align:left;font:500 13px/1.3 var(--ui-font,system-ui);transition:background .5s,border-color .5s,box-shadow .5s}
+.journal-date-button:hover,.journal-date-button[aria-expanded=true]{background:#19263a;border-color:#718db7;box-shadow:0 0 0 3px #718db719;filter:none}
+.journal-date-button svg{width:17px;height:17px;flex:none;color:#91a9cc}
+#modal .journal-date-wrap,.entry-field .journal-date-wrap{width:100%;display:flex}
+#modal .journal-date-button{min-height:44px;background:#0d1522;border-color:#303e53}
+.journal-date-pop{position:fixed;z-index:9999;width:min(304px,calc(100vw - 20px));padding:14px;background:#172131;color:#e8effb;border:1px solid #354962;border-radius:17px;box-shadow:0 15px 45px #0009;font:13px/1.4 var(--ui-font,system-ui);animation:journalDateIn .28s cubic-bezier(.2,.75,.25,1) both}
+@keyframes journalDateIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.journal-date-pop .jdp-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.journal-date-pop .jdp-head strong{font-size:14px;font-weight:650;text-transform:capitalize}
+.journal-date-pop button{display:grid;place-items:center;background:transparent;border:1px solid transparent;border-radius:9px;color:#dce8f8;padding:0;min-height:33px;font:500 13px var(--ui-font,system-ui);transition:background .25s,color .25s,border-color .25s}
+.journal-date-pop button:hover:not(:disabled){background:#2c405a;color:white;filter:none}
+.journal-date-pop button:disabled{opacity:.28;cursor:default}
+.journal-date-pop .jdp-nav{width:34px;background:#202e42;border-color:#33465e;font-size:19px}
+.journal-date-pop .jdp-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.journal-date-pop .jdp-week{font-size:10px;color:#8fa5c4;padding:4px 0}
+.journal-date-pop .jdp-outside{color:#71829b}
+.journal-date-pop .jdp-today{border-color:#627b9e}
+.journal-date-pop .jdp-selected{background:#8eb5f0!important;color:#101d31!important;font-weight:700}
+.journal-date-pop .jdp-foot{display:flex;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1px solid #304059}
+.journal-date-pop .jdp-foot button{padding:0 10px;color:#a9c6f2}
+@media(prefers-reduced-motion:reduce){.journal-date-pop{animation:none}.journal-date-pop button,.journal-date-button{transition:none}}
 </style><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23202c40%22%2F%3E%3Cpath%20d%3D%22M44%2019c-4-4-9-6-14-5-7%200-12%204-12%2010%200%205%204%208%2013%2010%208%202%2012%205%2012%2010%200%206-5%2010-13%2010-6%200-11-2-15-6%22%20fill%3D%22none%22%20stroke%3D%22%23f3f7ff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20transform%3D%22translate(2%20-2)%22%2F%3E%3C%2Fsvg%3E"></head><body>
 <div class="shell"><aside class="sidebar"><div class="logo">Слава</div><nav class="nav" id="nav"></nav><div class="cloud-strip"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><button class="small" onclick="exportData()">Экспорт</button> <button class="small" onclick="file.click()">Импорт</button></div></aside>
 <main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Меню кабинета">☁</summary><div><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog id="modal" class="modal"><form id="form"><div class="cardhead editor-header"><div class="editor-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div><div class="editor-heading"><span class="editor-kicker">Мой кабинет</span><h2 id="modalTitle"></h2></div><button type="button" class="icon ui-action" aria-label="Закрыть окно" title="Закрыть" onclick="modal.close()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="fields"></div><div class="editor-footer"><button type="button" class="editor-cancel" onclick="modal.close()">Отмена</button><button id="saveEdit" type="button" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Сохранить</button></div></form></dialog>
@@ -548,7 +575,7 @@ function habits(){return banner('Привычки','Не идеальность,
 function calendar(content){let first=new Date(month.getFullYear(),month.getMonth(),1);return '<div class="calendar">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'].map(x=>'<small>'+x+'</small>').join('')+Array.from({length:(first.getDay()+6)%7},()=>'<div></div>').join('')+monthDays().map(d=>'<div class="day '+(d===today?'today':'')+'"><b>'+Number(d.slice(-2))+'</b>'+content(d)+'</div>').join('')+'</div>'}
 function english(){let w=state.words[wordIndex%Math.max(1,state.words.length)];return banner('Английский','20 минут в день · словарь, речь и практика',state.words.length+' слов')+'<div class="grid">'+wordCard()+card('Карточка на повторение',w?'<div class="word">'+esc(w.emoji)+' '+esc(w.word)+'</div><p style="min-height:32px">'+(flash?esc(w.translation):'Вспомни перевод…')+'</p><div class="row"><button class="primary" onclick="flash=!flash;render()">Показать / скрыть</button><button onclick="wordIndex++;flash=false;render()">Следующее</button></div>':'Словарь пуст')+card('Мой словарь',state.words.map(w=>'<div class="task"><div class="tasktext"><b>'+esc(w.emoji)+' '+esc(w.word)+'</b><br><small>'+esc(w.translation)+'</small></div><button class="icon" onclick="speakWord(\''+w.id+'\')">◖))</button>'+controls('words',w.id)+'</div>').join(''),add('words'))+card('Задание из текста','<p class="muted">Вставь английский текст — кабинет локально создаст упражнение с пропусками и перемешанными предложениями.</p><textarea id="practiceText" placeholder="Today I want to improve my English…">'+esc(state.practiceText||'')+'</textarea><div class="row"><button class="primary" onclick="makeExercise()">Создать пропуски</button><button onclick="makeExercise(true)">Собрать текст</button></div><div id="exercise" style="margin-top:15px"></div>')+'</div>'}function makeExercise(order=false){let t=$('practiceText').value.trim();if(!t)return notify('Вставь текст');state.practiceText=t;save();let words=t.split(/\s+/);if(order){let sentences=t.match(/[^.!?]+[.!?]?/g)||words;exercise={order:true,correct:sentences.map(s=>s.trim()).join(' '),parts:sentences.map(s=>s.trim()).sort(()=>Math.random()-.5)};$('exercise').innerHTML='<p>Собери исходный порядок:</p>'+exercise.parts.map((s,i)=>'<button style="margin:3px" onclick="pickSentence(this,'+i+')">'+esc(s)+'</button>').join('')+'<textarea id="assembled"></textarea><button onclick="checkOrder()">Проверить</button>'}else{let selected=words.map((w,i)=>w.length>3&&i%4===2?i:-1).filter(i=>i>=0);if(!selected.length)selected=[0];exercise={answers:selected.map(i=>words[i])};$('exercise').innerHTML=words.map((w,i)=>selected.includes(i)?'<input class="gap" style="display:inline-block;width:108px;margin:3px" placeholder="…">':esc(w)+' ').join('')+'<br><button onclick="checkGaps()">Проверить</button>'}}function pickSentence(b,i){$('assembled').value+=($('assembled').value?' ':'')+exercise.parts[i];b.disabled=true}function checkOrder(){notify($('assembled').value.trim()===exercise.correct?'Верно!':'Попробуй ещё раз')}function checkGaps(){let a=[...document.querySelectorAll('.gap')];let n=0;a.forEach((e,i)=>{let ok=e.value.trim().toLowerCase().replace(/[^a-z]/g,'')===exercise.answers[i].toLowerCase().replace(/[^a-z]/g,'');e.style.borderColor=ok?'#74a253':'#c98fd3';if(ok)n++});notify(n+' из '+a.length+' правильно')}
 
-const dreamKinds={income:'Заработал',deposit:'Пополнение',expense:'Расход'};
+const dreamKinds={expense:'Расход',income:'Заработал',gift:'Подарили',deposit:'Пополнение'};
 function dreamTotals(entries,currency){
   let balance=0,earned=0;
   for(const item of entries){
@@ -561,22 +588,22 @@ function dreamTotals(entries,currency){
 function dreamMoney(cents,currency){return new Intl.NumberFormat('ru-RU',{style:'currency',currency}).format(cents/100)}
 function dream(){
   const entries=state.dreamEntries||[];
-  const currencies=['EUR','RSD'];
+  const currencies=['EUR','RSD','RUB'];
   const stats=currencies.map(c=>{const t=dreamTotals(entries,c);return '<div class="dream-balance"><small>'+c+' · Сейчас в копилке</small><strong>'+dreamMoney(t.balance,c)+'</strong><small>Всего заработано: '+dreamMoney(t.earned,c)+'</small></div>'}).join('');
   const history=entries.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(e=>'<div class="task"><div class="tasktext"><b>'+esc(e.title||dreamKinds[e.kind])+'</b><small class="task-meta">'+esc(fmt(e.day))+' · '+esc(dreamKinds[e.kind])+'</small></div><strong class="'+(e.kind==='expense'?'dream-minus':'dream-plus')+'">'+(e.kind==='expense'?'−':'+')+dreamMoney(e.cents,e.currency)+'</strong><button class="icon" onclick="editDream(\''+esc(e.id)+'\')" title="Изменить">✎</button><button class="icon" onclick="remove(\'dreamEntries\',\''+esc(e.id)+'\')" title="Удалить">×</button></div>').join('');
-  return banner('Накопления','Личные финансы')+card('Цели на жизнь','<div class="savings-goals"><div class="savings-goal"><span class="savings-goal-num">01</span><div><small>Первый этап</small><strong>Переехать в свою квартиру и жить самостоятельно</strong></div></div><div class="savings-goal"><span class="savings-goal-num">02</span><div><small>Следующий этап</small><strong>Переехать в Валенсию, Испания</strong></div></div></div>','','savings-goals-card')+card('Копилка','<div class="dream-balances">'+stats+'</div><p class="muted" style="margin:12px 0">Заработок и пополнения увеличивают баланс, расходы уменьшают его. Валюты считаются отдельно.</p>'+history+(entries.length?'':'<p class="muted">Пока нет записей. Начни с текущих накоплений.</p>'),'<button class="primary" onclick="editDream()">＋ Добавить запись</button>');
+  return banner('Накопления','Личные финансы')+card('Цели на жизнь','<div class="savings-goals"><div class="savings-goal"><span class="savings-goal-num">01</span><div><small>Первый этап</small><strong>Переехать в свою квартиру и жить самостоятельно</strong></div></div><div class="savings-goal"><span class="savings-goal-num">02</span><div><small>Следующий этап</small><strong>Переехать в Валенсию, Испания</strong></div></div></div>','','savings-goals-card')+card('Копилка','<div class="dream-balances">'+stats+'</div><p class="muted" style="margin:12px 0">Заработок и подарки увеличивают баланс, расходы уменьшают его. Валюты считаются отдельно.</p>'+history+(entries.length?'':'<p class="muted">Пока нет записей. Начни с текущих накоплений.</p>'),'<button class="primary" onclick="editDream()">＋ Добавить запись</button>');
 }
 function editDream(id){
   const entries=state.dreamEntries||[];
   const entry=entries.find(e=>e.id===id)||{day:date(),kind:'income',currency:'EUR',cents:0,title:''};
   $('modalTitle').textContent=id?'Изменить запись':'Добавить в копилку';
-  $('fields').innerHTML='<label>Дата<input name="day" type="date" min="2026-11-01" required value="'+esc(entry.day)+'"></label><label>Операция<select name="kind">'+Object.entries(dreamKinds).map(([k,v])=>'<option value="'+k+'" '+(k===entry.kind?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div class="formline"><label>Сумма<input name="amount" type="number" min="0.01" max="1000000000" step="0.01" required value="'+(entry.cents?entry.cents/100:'')+'"></label><label>Валюта<select name="currency"><option value="EUR" '+(entry.currency==='EUR'?'selected':'')+'>EUR · евро</option><option value="RSD" '+(entry.currency==='RSD'?'selected':'')+'>RSD · динары</option></select></label></div><label>Комментарий<input name="title" value="'+esc(entry.title)+'" placeholder="Например, работа или накопления"></label>';
+  $('fields').innerHTML='<label>Дата<input name="day" type="date" min="2026-11-01" required value="'+esc(entry.day)+'"></label><label>Операция<select name="kind">'+Object.entries(dreamKinds).filter(([k])=>k!=='deposit'||entry.kind==='deposit').map(([k,v])=>'<option value="'+k+'" '+(k===entry.kind?'selected':'')+'>'+v+'</option>').join('')+'</select></label><div class="formline"><label>Сумма<input name="amount" type="number" min="0.01" max="1000000000" step="0.01" required value="'+(entry.cents?entry.cents/100:'')+'"></label><label>Валюта<select name="currency"><option value="EUR" '+(entry.currency==='EUR'?'selected':'')+'>EUR · евро</option><option value="RSD" '+(entry.currency==='RSD'?'selected':'')+'>RSD · динары</option><option value="RUB" '+(entry.currency==='RUB'?'selected':'')+'>RUB · рубли</option></select></label></div><label>Комментарий<input name="title" value="'+esc(entry.title)+'" placeholder="Например, работа или накопления"></label>';
   const form=$('form');
   const commit=()=>{
     if(!form.reportValidity())return;
     const data=Object.fromEntries(new FormData(form));
     const cents=Math.round(Number(data.amount)*100);
-    if(!Number.isSafeInteger(cents)||cents<=0||!Object.hasOwn(dreamKinds,data.kind)||!['EUR','RSD'].includes(data.currency))return;
+    if(!Number.isSafeInteger(cents)||cents<=0||!Object.hasOwn(dreamKinds,data.kind)||!['EUR','RSD','RUB'].includes(data.currency))return;
     const record={id:id||uid(),day:data.day,kind:data.kind,currency:data.currency,cents,title:data.title.trim()};
     state.dreamEntries??=[];
     const index=state.dreamEntries.findIndex(e=>e.id===id);
@@ -1196,6 +1223,45 @@ function training(){
   const notes='<details><summary>Рабочие подходы и отдых</summary><p>Первые две недели после перерыва можно делать по 2 рабочих подхода на упражнение. Отдых после жимов и тяг — 2–3 минуты, после изоляции — 1–2 минуты. Оставляй 2–3 повтора в запасе. Когда во всех подходах достигнешь верхней границы с хорошей техникой, добавь минимальный шаг веса. В односторонних упражнениях повторения указаны на каждую сторону.</p>'+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</details>';
   return banner('Тренировки','Набор мышц · акцент на руки')+card('Программа на три дня',selector+notes+(gymIndex===1?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':''),'','gym-program')+'<div class="gym-list">'+list.map((id,index)=>gymCard(id,entry,index+1)).join('')+'</div>';
 }
+
+let journalDateOpen=null,journalDateMonth=null;
+const journalDateIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';
+function journalDateLabel(input){return input.value?input.value.split('-').reverse().join('.'):'Выбрать дату'}
+function closeJournalDate(restore=false){if(!journalDateOpen)return;const {pop,button}=journalDateOpen;journalDateOpen=null;pop.remove();button.setAttribute('aria-expanded','false');if(restore&&button.isConnected)button.focus({preventScroll:true})}
+function journalDateAllowed(input,d){return (!input.min||d>=input.min)&&(!input.max||d<=input.max)}
+function journalDatePosition(){if(!journalDateOpen)return;const {button,pop}=journalDateOpen;if(!button.isConnected){closeJournalDate();return}const r=button.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;pop.style.left=Math.max(10,Math.min(r.left,window.innerWidth-w-10))+'px';pop.style.top=Math.max(8,Math.min(r.bottom+7,window.innerHeight-h-8))+'px'}
+function journalDatePaint(){
+ if(!journalDateOpen)return;const {input,pop}=journalDateOpen;
+ const y=journalDateMonth.getFullYear(),m=journalDateMonth.getMonth(),first=new Date(y,m,1,12),offset=(first.getDay()+6)%7;
+ const prevEnd=date(new Date(y,m,0,12)),nextStart=date(new Date(y,m+1,1,12));
+ const cells=Array.from({length:42},(_,i)=>{const d=new Date(y,m,1-offset+i,12),v=date(d);return '<button type="button" data-day="'+v+'" class="'+(d.getMonth()!==m?'jdp-outside ':'')+(v===date()?'jdp-today ':'')+(v===input.value?'jdp-selected':'')+'" aria-label="'+esc(d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))+'" aria-pressed="'+(v===input.value)+'" '+(!journalDateAllowed(input,v)?'disabled':'')+'>'+d.getDate()+'</button>'}).join('');
+ pop.innerHTML='<div class="jdp-head"><button type="button" class="jdp-nav" data-month="-1" aria-label="Предыдущий месяц" '+(input.min&&prevEnd<input.min?'disabled':'')+'>‹</button><strong>'+esc(first.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}))+'</strong><button type="button" class="jdp-nav" data-month="1" aria-label="Следующий месяц" '+(input.max&&nextStart>input.max?'disabled':'')+'>›</button></div><div class="jdp-grid">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(w=>'<span class="jdp-week">'+w+'</span>').join('')+cells+'</div><div class="jdp-foot"><button type="button" data-close>Закрыть</button><button type="button" data-day="'+date()+'" '+(!journalDateAllowed(input,date())?'disabled':'')+'>Сегодня</button></div>';
+ journalDatePosition();
+}
+function openJournalDate(input,button){
+ if(journalDateOpen?.input===input){closeJournalDate(true);return}closeJournalDate();
+ if(input.disabled||input.readOnly)return;
+ const initial=input.value||date();journalDateMonth=new Date(initial+'T12:00:00');if(isNaN(journalDateMonth))journalDateMonth=new Date();
+ journalDateMonth.setDate(1);
+ const pop=document.createElement('div');pop.className='journal-date-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Выбор даты');
+ const host=input.closest('dialog[open]')||document.body;host.append(pop);journalDateOpen={input,button,pop};button.setAttribute('aria-expanded','true');
+ pop.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-close')){closeJournalDate(true);return}if(b.dataset.month){journalDateMonth.setMonth(journalDateMonth.getMonth()+Number(b.dataset.month));journalDatePaint();return}if(b.dataset.day&&journalDateAllowed(input,b.dataset.day)){const value=b.dataset.day,changed=input.value!==value;input.value=value;button.querySelector('span').textContent=journalDateLabel(input);closeJournalDate(true);if(changed){input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}))}}});
+ journalDatePaint();pop.querySelector('.jdp-selected:not(:disabled),[data-day]:not(:disabled)')?.focus({preventScroll:true});
+}
+function enhanceJournalDates(root=document){
+ for(const input of root.querySelectorAll('input[type=date]')){
+  if(input.closest('.journal-date-wrap'))continue;
+  const wrap=document.createElement('span');wrap.className='journal-date-wrap'+(input.classList.contains('grow')?' grow':'');
+  input.before(wrap);wrap.append(input);const button=document.createElement('button');button.type='button';button.className='journal-date-button';button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Выбрать дату');button.innerHTML='<span>'+esc(journalDateLabel(input))+'</span>'+journalDateIcon;button.disabled=input.disabled||input.readOnly;input.tabIndex=-1;wrap.append(button);
+  button.addEventListener('click',()=>openJournalDate(input,button));input.addEventListener('change',()=>{button.querySelector('span').textContent=journalDateLabel(input)});input.addEventListener('invalid',()=>button.focus()); 
+ }
+}
+document.addEventListener('pointerdown',e=>{if(journalDateOpen&&!journalDateOpen.pop.contains(e.target)&&!journalDateOpen.button.contains(e.target))closeJournalDate()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&journalDateOpen){e.preventDefault();e.stopPropagation();closeJournalDate(true)}},true);
+window.addEventListener('resize',journalDatePosition);window.addEventListener('scroll',journalDatePosition,true);
+document.addEventListener('close',e=>{if(journalDateOpen&&e.target.contains(journalDateOpen.pop))closeJournalDate()},true);
+const journalDateObserver=new MutationObserver(()=>{if(journalDateOpen&&!journalDateOpen.button.isConnected)closeJournalDate();enhanceJournalDates()});
+journalDateObserver.observe(document.body,{childList:true,subtree:true});
 function render(){const oldBar=document.querySelector('.task-progress i');
 const oldWidth=oldBar?.style.width,oldDay=oldBar?.dataset.day;
 state.activities??=[];updateHabitPreset();purgeDevelopment(state);state.gateRuns??={};updateMusicContent();for(const task of state.tasks)if(task.section==='Английский'||task.section==='Состояние')task.section='Главное';else if(task.section==='Блог и контент')task.section='Медийка';for(const session of state.focus)if(session.section==='Блог и контент')session.section='Медийка';nav();$('app').innerHTML=({home,week,dream,blog,nutrition,training}[page])();updateClock();refreshHomeWeather();
@@ -1205,7 +1271,7 @@ if(bar){
   if(oldDay===selectedDay && oldWidth!==bar.style.width && bar.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     bar.animate([{width:oldWidth},{width:bar.style.width}],{duration:560,easing:'cubic-bezier(.22,.75,.25,1)'});
 }
-}render();animateSection();save();initCloud();spInit().then(()=>{if(page==='home')render();spPoll()});setInterval(spPoll,2500);setInterval(spTick,250);document.addEventListener('visibilitychange',spPoll);function refreshJournalDate(){
+}render();enhanceJournalDates();animateSection();save();initCloud();spInit().then(()=>{if(page==='home')render();spPoll()});setInterval(spPoll,2500);setInterval(spTick,250);document.addEventListener('visibilitychange',spPoll);function refreshJournalDate(){
   const current=date();
   if(current===today)return;
   const previous=today;
