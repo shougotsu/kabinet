@@ -413,6 +413,32 @@ body,button,input,select,textarea{font-family:var(--ui-font)}
 .journal-date-pop .jdp-foot{display:flex;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1px solid #304059}
 .journal-date-pop .jdp-foot button{padding:0 10px;color:#a9c6f2}
 @media(prefers-reduced-motion:reduce){.journal-date-pop{animation:none}.journal-date-pop button,.journal-date-button{transition:none}}
+
+/* Shared 750ms interface motion and number controls. */
+:root{--ui-motion:750ms;--ui-ease:cubic-bezier(.2,.75,.25,1)}
+button,input,select,textarea,a,summary,.card,.tag,.pill,.mini-day,.agenda-content,.task-row,.journal-date-button,.journal-date-pop button,.focus-minute-arrows,.focus-minute-arrows button{transition-property:background-color,color,border-color,box-shadow,opacity,transform,filter,translate,scale;transition-duration:var(--ui-motion);transition-timing-function:var(--ui-ease)}
+button:not(:disabled):active{scale:.97}
+input[type=checkbox]::after{transition:transform var(--ui-motion) var(--ui-ease)}
+.focus-picker::before{transition:transform var(--ui-motion) var(--ui-ease)}
+.sp-drawer-content{transition:grid-template-rows var(--ui-motion) var(--ui-ease),opacity var(--ui-motion) var(--ui-ease),visibility var(--ui-motion)}
+.journal-date-pop,dialog[open],.mobile-tools[open]>div{animation:journalUiAppear var(--ui-motion) var(--ui-ease) both}
+dialog[open]::backdrop{animation:journalUiShade var(--ui-motion) var(--ui-ease) both}
+@keyframes journalUiAppear{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes journalUiShade{from{opacity:0}to{opacity:1}}
+@keyframes journalUiReveal{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
+details[open]>:not(summary){animation:journalUiReveal var(--ui-motion) var(--ui-ease) both}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.journal-number-wrap{position:relative;display:flex;width:100%;min-width:0;align-items:center;vertical-align:middle}
+.journal-number-wrap.grow{flex:1}
+.journal-number-wrap>input[type=number]{width:100%!important;padding-right:34px!important;min-width:0;box-sizing:border-box}
+.journal-number-arrows{position:absolute;right:5px;top:5px;bottom:5px;display:grid;grid-template-rows:1fr 1fr;gap:2px;width:23px;opacity:.6;transition:opacity var(--ui-motion) var(--ui-ease)}
+.journal-number-wrap:hover .journal-number-arrows,.journal-number-wrap:focus-within .journal-number-arrows{opacity:1}
+.journal-number-arrows button,dialog.modal .journal-number-arrows button:not(.primary):not(.icon){display:grid;place-items:center;width:23px;min-height:0;padding:0;border:0;border-radius:5px;background:#293950;color:#b7cbea;transition:background-color var(--ui-motion) var(--ui-ease),color var(--ui-motion) var(--ui-ease),scale var(--ui-motion) var(--ui-ease),opacity var(--ui-motion) var(--ui-ease)}
+.journal-number-arrows button:hover:not(:disabled),dialog.modal .journal-number-arrows button:hover:not(:disabled){background:#405c81;color:#f2f6ff;filter:none}
+.journal-number-arrows button:disabled{opacity:.3;cursor:default}
+.journal-number-arrows svg{width:12px;height:12px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){button,input,select,textarea,a,summary,.card,.tag,.pill,.mini-day,.agenda-content,.task-row,.journal-date-button,.journal-date-pop button,.focus-minute-arrows,.focus-minute-arrows button,.journal-number-arrows,.journal-number-arrows button,input[type=checkbox]::after,.focus-picker::before,.sp-drawer-content{transition:none!important}dialog[open],dialog[open]::backdrop,.journal-date-pop,.mobile-tools[open]>div,details[open]>:not(summary){animation:none!important}}
 </style><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23202c40%22%2F%3E%3Cpath%20d%3D%22M44%2019c-4-4-9-6-14-5-7%200-12%204-12%2010%200%205%204%208%2013%2010%208%202%2012%205%2012%2010%200%206-5%2010-13%2010-6%200-11-2-15-6%22%20fill%3D%22none%22%20stroke%3D%22%23f3f7ff%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20transform%3D%22translate(2%20-2)%22%2F%3E%3C%2Fsvg%3E"></head><body>
 <div class="shell"><aside class="sidebar"><div class="logo">Слава</div><nav class="nav" id="nav"></nav><div class="cloud-strip"><small id="cloudStatus">Облако не подключено</small><button class="small" onclick="openCloud()">☁ Синхронизация</button></div><div class="sidebottom"><span id="sideSaveStatus">Проверка сохранения…</span><button class="small" onclick="exportData()">Экспорт</button> <button class="small" onclick="file.click()">Импорт</button></div></aside>
 <main><div class="top"><input class="search" id="search" placeholder="⌕  Поиск задач, слов, идей…" oninput="searchAll(this.value)"><details class="mobile-tools"><summary aria-label="Меню кабинета">☁</summary><div><button onclick="openCloud()">Синхронизация</button><button onclick="exportData()">Экспорт</button><button onclick="file.click()">Импорт</button></div></details><input type="file" id="file" accept=".json" hidden onchange="importData(event)"></div><div id="results"></div><div id="app"></div></main></div><nav class="bottom" id="bottom"></nav><dialog id="modal" class="modal"><form id="form"><div class="cardhead editor-header"><div class="editor-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div><div class="editor-heading"><span class="editor-kicker">Мой кабинет</span><h2 id="modalTitle"></h2></div><button type="button" class="icon ui-action" aria-label="Закрыть окно" title="Закрыть" onclick="modal.close()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="fields"></div><div class="editor-footer"><button type="button" class="editor-cancel" onclick="modal.close()">Отмена</button><button id="saveEdit" type="button" class="primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Сохранить</button></div></form></dialog>
@@ -470,7 +496,7 @@ function focusTime(seconds){seconds=Math.max(0,Math.round(seconds));const h=Math
     return rect.bottom>0 && rect.top<innerHeight;
   }).slice(0,6).forEach((card,index)=>card.animate(
     [{opacity:.2,transform:'translateY(14px)'},{opacity:1,transform:'none'}],
-    {duration:525,delay:index*45,fill:'backwards',easing:'cubic-bezier(.2,.75,.25,1)'}));
+    {duration:750,delay:index*45,fill:'backwards',easing:'cubic-bezier(.2,.75,.25,1)'}));
 }
 function renderNavigation(){render();animateSection()}
 function go(p){page=sections.some(x=>x[0]===p)?p:'home';renderNavigation();window.scrollTo({top:0,behavior:'auto'})}
@@ -1260,7 +1286,26 @@ document.addEventListener('pointerdown',e=>{if(journalDateOpen&&!journalDateOpen
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&journalDateOpen){e.preventDefault();e.stopPropagation();closeJournalDate(true)}},true);
 window.addEventListener('resize',journalDatePosition);window.addEventListener('scroll',journalDatePosition,true);
 document.addEventListener('close',e=>{if(journalDateOpen&&e.target.contains(journalDateOpen.pop))closeJournalDate()},true);
-const journalDateObserver=new MutationObserver(()=>{if(journalDateOpen&&!journalDateOpen.button.isConnected)closeJournalDate();enhanceJournalDates()});
+
+function enhanceJournalNumbers(root=document){
+ for(const input of root.querySelectorAll('input[type=number]')){
+  if(input.closest('.journal-number-wrap,.focus-minute-stepper'))continue;
+  const wrap=document.createElement('span');wrap.className='journal-number-wrap'+(input.classList.contains('grow')?' grow':'');
+  input.before(wrap);wrap.append(input);
+  const arrows=document.createElement('span');arrows.className='journal-number-arrows';
+  for(const dir of [1,-1]){
+   const b=document.createElement('button');b.type='button';b.disabled=input.disabled||input.readOnly;
+   b.setAttribute('aria-label',dir>0?'Увеличить значение':'Уменьшить значение');b.title=b.getAttribute('aria-label');
+   b.innerHTML='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(dir>0?'m4 10 4-4 4 4':'m4 6 4 4 4-4')+'"/></svg>';
+   b.addEventListener('pointerdown',e=>e.preventDefault());
+   b.addEventListener('click',()=>{if(input.disabled||input.readOnly)return;const before=input.value;
+    try{if(input.step==='any'){const old=input.valueAsNumber,lo=input.min===''?-Infinity:Number(input.min),hi=input.max===''?Infinity:Number(input.max);input.value=String(Math.min(hi,Math.max(lo,(Number.isFinite(old)?old:0)+dir)))}else if(dir>0)input.stepUp();else input.stepDown()}catch{return}
+    if(before!==input.value){input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}))}
+   });arrows.append(b);
+  }wrap.append(arrows);
+ }
+}
+const journalDateObserver=new MutationObserver(()=>{if(journalDateOpen&&!journalDateOpen.button.isConnected)closeJournalDate();enhanceJournalDates();enhanceJournalNumbers()});
 journalDateObserver.observe(document.body,{childList:true,subtree:true});
 function render(){const oldBar=document.querySelector('.task-progress i');
 const oldWidth=oldBar?.style.width,oldDay=oldBar?.dataset.day;
@@ -1269,9 +1314,9 @@ const bar=document.querySelector('.task-progress i');
 if(bar){
   bar.dataset.day=selectedDay;
   if(oldDay===selectedDay && oldWidth!==bar.style.width && bar.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    bar.animate([{width:oldWidth},{width:bar.style.width}],{duration:560,easing:'cubic-bezier(.22,.75,.25,1)'});
+    bar.animate([{width:oldWidth},{width:bar.style.width}],{duration:750,easing:'cubic-bezier(.22,.75,.25,1)'});
 }
-}render();enhanceJournalDates();animateSection();save();initCloud();spInit().then(()=>{if(page==='home')render();spPoll()});setInterval(spPoll,2500);setInterval(spTick,250);document.addEventListener('visibilitychange',spPoll);function refreshJournalDate(){
+}render();enhanceJournalDates();enhanceJournalNumbers();animateSection();save();initCloud();spInit().then(()=>{if(page==='home')render();spPoll()});setInterval(spPoll,2500);setInterval(spTick,250);document.addEventListener('visibilitychange',spPoll);function refreshJournalDate(){
   const current=date();
   if(current===today)return;
   const previous=today;
