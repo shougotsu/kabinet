@@ -1128,10 +1128,12 @@ function createJournalCloud(){
 function installDecemberRoutine(){
  if(!Array.isArray(state.tasks))return false;
  let changed=false;
+ const remaining=state.tasks.filter(task=>!(task.section==='Рутина'&&(/^routine-2026-12-(?:1[1-9]|2[0-9]|3[01])-5$/.test(task.id)||/^(?:пройти\s+)?10[\s\u00a0\u202f.,]*000\s+шагов$/i.test(String(task.title||'').trim())||/^(?:пройти\s+)?10\s*тысяч\s+шагов$/i.test(String(task.title||'').trim()))));
+ if(remaining.length!==state.tasks.length){state.tasks=remaining;changed=true;}
  for(const task of state.tasks){if(/^routine-2026-12-(?:1[1-9]|2[0-9]|3[01])-1$/.test(task.id)&&task.title==='Проснуться'){task.title='Проснуться до 9 утра';changed=true}}
  for(const task of state.tasks){if(/^routine-2026-12-(?:1[1-9]|2[0-9]|3[01])-2$/.test(task.id)&&task.title==='Сделать 15 отжиманий'){task.title='Сделать 10 отжиманий';changed=true}}
  if(state.decemberRoutine2026===1){if(changed){save();render()}return changed;}
- const titles=['Проснуться до 9 утра','Сделать 10 отжиманий','Почистить зубы','Позавтракать','Пройти 10 000 шагов'];
+ const titles=['Проснуться до 9 утра','Сделать 10 отжиманий','Почистить зубы','Позавтракать'];
  const ids=new Set(state.tasks.map(t=>t.id));
  for(let n=11;n<=31;n++){
    const day='2026-12-'+n;
