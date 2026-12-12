@@ -448,10 +448,13 @@ dialog.journal-date-pop button{min-height:36px;border-radius:9px}
 @media(max-height:460px){dialog.journal-date-pop .jdp-grid button{min-height:27px}dialog.journal-date-pop .jdp-head{margin-bottom:4px}dialog.journal-date-pop .jdp-foot{margin-top:4px;padding-top:4px}}
 
 /* Sport navigation and refreshed workout cards. */
-.sport-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:5px;background:#101724;border:1px solid #2c394d;border-radius:15px;width:min(100%,460px);margin:0 0 18px}
+.sport-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;background:#101724;border:1px solid #2c394d;border-radius:15px;width:min(100%,460px);margin:0 0 18px}
 .sport-tabs button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;background:transparent;color:#a8b9d0;border-radius:11px;font-weight:600}
 .sport-tabs button[aria-pressed=true]{background:#304561;color:#edf4ff}
 .sport-tabs svg{width:19px;height:19px;flex:none}
+.sport-warmup-list{padding-inline-start:1.35em;line-height:1.55}
+.sport-warmup-list li+li{margin-top:8px}
+@media(max-width:480px){.sport-tabs button{gap:4px;padding-inline:3px;font-size:12px}.sport-tabs svg{width:15px;height:15px}}
 .sport-content{min-width:0}
 .gym-program .gym-tabs{gap:6px;margin:12px 0}
 .gym-program .gym-tabs button{min-height:37px;border-radius:10px}
@@ -1611,8 +1614,30 @@ function gymCard(id,entry,position,dose){
 }
 function gymChoice(key,label,entry){return '<label class="gym-check"><input type="checkbox" onchange="gymWrite(\''+key+'\',this.checked)" '+(entry[key]?'checked':'')+'> '+label+'</label>'}
 let sportTab='training';
-function sportChoose(tab){if(!['training','nutrition'].includes(tab)||tab===sportTab)return;sportTab=tab;render();const content=document.querySelector('.sport-content');if(content?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)content.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:750,easing:'cubic-bezier(.2,.75,.25,1)'})}
-function sport(){return banner('Спорт','Тренировки, питание и активность')+'<div class="sport-tabs" role="group" aria-label="Раздел спорта"><button type="button" aria-pressed="'+(sportTab==='training')+'" onclick="sportChoose(\'training\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 7 11 11M4 9l5-5 3 3-5 5zM12 17l5-5 3 3-5 5z"/></svg>Тренировки</button><button type="button" aria-pressed="'+(sportTab==='nutrition')+'" onclick="sportChoose(\'nutrition\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 3c-3 3-3 8 0 10h2M19 3v18"/></svg>Питание</button></div><div class="sport-content">'+(sportTab==='training'?training():nutrition())+'</div>'}
+function sportChoose(tab){if(!['training','warmup','nutrition'].includes(tab)||tab===sportTab)return;sportTab=tab;render();const content=document.querySelector('.sport-content');if(content?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)content.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:750,easing:'cubic-bezier(.2,.75,.25,1)'})}
+function sport(){
+  const content={training,warmup:sportWarmup,nutrition}[sportTab]();
+  return banner('Спорт','Тренировки, разминка, питание и активность')+'<div class="sport-tabs" role="group" aria-label="Раздел спорта"><button type="button" aria-pressed="'+(sportTab==='training')+'" onclick="sportChoose(\'training\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 7 11 11M4 9l5-5 3 3-5 5zM12 17l5-5 3 3-5 5z"/></svg>Тренировки</button><button type="button" aria-pressed="'+(sportTab==='warmup')+'" onclick="sportChoose(\'warmup\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg>Разминка</button><button type="button" aria-pressed="'+(sportTab==='nutrition')+'" onclick="sportChoose(\'nutrition\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 3c-3 3-3 8 0 10h2M19 3v18"/></svg>Питание</button></div><div class="sport-content">'+content+'</div>';
+}
+function sportWarmup(){
+  const movements=[
+    ['Шаги на месте · 2 минуты','Начни в спокойном темпе и постепенно ускорься. Двигай руками свободно.'],
+    ['Круги плечами · 8 вперёд и 8 назад','Опусти руки и двигай плечами плавно, в комфортной амплитуде.'],
+    ['Лёгкие отжимания от стены · 8–10 повторов','Поставь ладони примерно на уровне груди. Согни локти, приблизь грудь к стене и плавно оттолкнись.'],
+    ['Приседания без веса · 8–10 повторов','Опускайся на удобную глубину с опорой на всю стопу.'],
+    ['Наклоны с отведением таза назад · 8–10 повторов','Слегка согни колени, отведи таз назад и выпрямись.']
+  ];
+  const list='<ol class="sport-warmup-list">'+movements.map(([name,cue])=>'<li><strong>'+esc(name)+'</strong><br>'+esc(cue)+'</li>').join('')+'</ol>';
+  const homeLinks='<div class="gym-links">'+gymLink('https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/','Фото движений от NHS')+'</div>';
+  const home=card('Домашняя разминка','<p><strong>Около 6–8 минут · без инвентаря</strong></p><p>Сделай один круг перед выходом из дома в спокойном темпе, чтобы согреться и сохранить силы на тренировку.</p>'+list+homeLinks,'','gym-program');
+  const gym=card('Перед рабочим весом в зале',
+    '<p>Начни первое тяжёлое упражнение с лёгких подходов в том же движении. Если по дороге успел остыть, сначала пару минут подвигайся в зале.</p>'+
+    '<p><strong>Пример для жима, если рабочий вес 50 кг</strong></p>'+
+    '<ol class="sport-warmup-list"><li>Пустой гриф (в этом примере 20 кг) — 8–12 повторений.</li><li>30 кг — 5 повторений.</li><li>40 кг — 2–3 повторения.</li><li>50 кг — первый рабочий подход.</li></ol>'+
+    '<p>Вес указан вместе с грифом. В план записывай подходы с рабочим весом и заданным числом повторений. Лёгкие промежуточные подходы с блинами относятся к разминке.</p>'+
+    '<div class="gym-links">'+gymLink('https://www.youtube.com/watch?v=E81GN-3A8XM','Джефф Ниппард о разминке')+'</div>','','gym-program');
+  return home+gym;
+}
 function training(){
   const day=gymDate(),weekday=gymWeekday(day),entry=gymRecord(),list=gymSequence(day,entry);
   const plan=day>=gymWeeklyStart?gymWeekPlan[weekday]:null;
@@ -1628,7 +1653,7 @@ function training(){
   const selector='<div class="gym-tabs">'+stepWeek(-1)+tabs+stepWeek(1)+'</div><div class="gym-date"><label>Дата тренировки <input type="date" min="'+gymStart+'" value="'+day+'" onchange="gymSelectDate(this.value||gymStart);render()"></label><b>'+day.split('-').reverse().join('.')+' · Выполнено '+completed+' из '+list.length+'</b></div>'+(choice?'<div class="gym-options">'+choice+'</div>':'');
   const progress='<div class="gym-progress"><div><span>Прогресс тренировки</span><strong>'+completed+' / '+list.length+'</strong></div><div class="gym-progress-track"><i style="width:'+Math.round(completed/list.length*100)+'%"></i></div></div>';
   const sessionNote=plan?'<p><strong>'+esc(plan.duration)+'</strong> · '+esc(plan.note)+'</p>':'';
-  const notes=plan&&weekday===0?'':'<details><summary>Рабочие подходы и отдых</summary><p>Перед силовой разомнись 8–10 минут. Между тяжёлыми подходами отдыхай 2–3 минуты, при необходимости до 4, а между подходами на отдельные мышцы — 1–2 минуты. Оставляй около 2 чистых повторов в запасе. Когда во всех подходах дойдёшь до верхней границы повторов, прибавь минимальный шаг веса. В односторонних упражнениях повторы указаны на каждую сторону.</p><div class="gym-links">'+gymLink('https://jeffnippard.com/blogs/news/how-to-build-muscle-explained-in-5-levels','Ниппард о подходах и нагрузке')+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</div></details>';
+  const notes=plan&&weekday===0?'':'<details><summary>Рабочие подходы и отдых</summary><p>Между тяжёлыми подходами отдыхай 2–3 минуты, при необходимости до 4, а между подходами на отдельные мышцы — 1–2 минуты. Оставляй около 2 чистых повторов в запасе. Когда во всех подходах дойдёшь до верхней границы повторов, прибавь минимальный шаг веса. В односторонних упражнениях повторы указаны на каждую сторону.</p><div class="gym-links"><button type="button" class="small" onclick="sportChoose(\'warmup\')">Домашняя разминка</button>'+gymLink('https://jeffnippard.com/blogs/news/how-to-build-muscle-explained-in-5-levels','Ниппард о подходах и нагрузке')+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</div></details>';
   const sessionTitle='<div class="gym-session-title"><small>Направление тренировки</small><strong>'+esc(gymSessionTitle(day))+'</strong></div>';
   const legacyChestNote=!plan&&weekday===3?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':'';
   const cards=list.map(([id,dose],index)=>gymCard(id,entry,index+1,dose)).join('');
