@@ -1457,7 +1457,7 @@ const gymExercises={
 
 const gymDays=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
 const gymStart='2026-12-04';
-const gymFiveDayStart='2026-12-14';
+const gymWeeklyStart='2026-12-14';
 const gymLegacyOrder={
   1:['3','14','5','2','7','9','10'],
   3:['12','13','14','6','4А','8','15'],
@@ -1465,32 +1465,56 @@ const gymLegacyOrder={
 };
 const gymLegacyOffsets={1:3,3:5,5:0};
 const gymWeekPlan={
+  0:{
+    title:'Восстановительная ходьба',
+    duration:'50–65 минут',
+    note:'Иди в лёгком темпе, можно без наклона. Ты должен свободно говорить. После дорожки можешь выделить 5–10 минут на спокойные движения для плеч, бёдер и голеностопов.',
+    exercises:[['treadmill','45–55 минут · лёгкий темп']]
+  },
   1:{
     title:'Верх тела · акцент на наклонный жим',
-    exercises:[['3'],['5'],['6','2 × 8–12'],['7'],['9'],['10']]
+    duration:'60–70 минут',
+    note:'Начни с наклонного жима. Сделай несколько разминочных подходов с увеличением веса и оставь 2 чистых повтора в запасе в рабочих подходах.',
+    exercises:[['3','4 × 6–8'],['5','3 × 8–12'],['6','3 × 8–12'],['7','3 × 12–20'],['9','3 × 10–15'],['10','2 × 10–15']]
   },
   2:{
-    title:'Ноги и пресс',
-    exercises:[['14','3 × 8–12'],['2'],['15','3 × 12–20'],['crunch']]
+    title:'Ноги и пресс · акцент на квадрицепсы',
+    duration:'60–70 минут',
+    note:'Первый раз в Смите начни с пустого грифа или минимальной нагрузки. Выставь ограничители и попробуй движение с запасом. Для этого пробного подхода пояс не нужен.',
+    exercises:[['1','3 × 8–12'],['14','4 × 8–12'],['2','4 × 10–15'],['15','4 × 12–20'],['crunch','3 × 10–15']],
+    alternative:{key:'skipSmith',label:'Если Смит неудобен — оставь только жим ногами',remove:'1',target:'14',dose:'5 × 8–12'}
   },
   3:{
-    title:'Кардио',
+    title:'Кардио · ходьба на дорожке',
+    duration:'Около 60 минут',
+    note:'Первые и последние 5 минут иди чуть медленнее. На основной части используй привычные 4,5 км/ч, если можешь говорить целыми фразами. Наклон подбирай по самочувствию.',
     exercises:[['treadmill']]
   },
   4:{
-    title:'Верх тела · акцент на спину и руки',
-    exercises:[['6'],['4Б','3 × 8–12'],['5','2 × 10–15'],['8'],['7'],['12','2 × 10–15'],['13','2 × 10–15']]
+    title:'Верх тела · акцент на спину',
+    duration:'60–70 минут',
+    note:'Начни с верхнего блока, пока руки свежие. Затем спокойно отработай жим гантелей, горизонтальную тягу и упражнения на плечи и руки.',
+    exercises:[['6','3 × 6–10'],['4Б','4 × 8–12'],['5','3 × 10–15'],['8','3 × 12–20'],['7','2 × 12–20'],['12','2 × 10–15'],['13','2 × 10–15']]
   },
   5:{
-    title:'Ноги · акцент на заднюю поверхность бедра и ягодицы',
-    exercises:[['rdl'],['14'],['2','2 × 10–15'],['15'],['sidePlank']]
+    title:'Ноги и пресс · задняя поверхность бедра',
+    duration:'60–70 минут',
+    note:'На румынской тяге начни с лёгких гантелей и оставляй 2–3 чистых повтора в запасе. Глубину выбирай по натяжению в задней поверхности бёдер.',
+    exercises:[['rdl','3 × 8–10'],['14','4 × 10–15'],['2','3 × 10–15'],['15','4 × 12–20'],['sidePlank','3 × 20–40 секунд на сторону']],
+    alternative:{key:'skipRdl',label:'Если румынская тяга неудобна — добавь подход сгибаний ног',remove:'rdl',target:'2',dose:'4 × 10–15'}
+  },
+  6:{
+    title:'Руки и плечи · затем лёгкое кардио',
+    duration:'55–65 минут',
+    note:'Работай примерно с 2–3 повторами в запасе. Если руки или плечи ещё сильно уставшие после четверга, сделай по два рабочих подхода каждого упражнения.',
+    exercises:[['7','3 × 12–20'],['8','2 × 12–20'],['9','3 × 10–15'],['10','3 × 10–15'],['12','2 × 10–15'],['treadmill','15–20 минут · лёгкий темп']]
   }
 };
 const gymLocalDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Belgrade',year:'numeric',month:'2-digit',day:'2-digit'});
 function gymWeekday(day){return new Date(day+'T12:00:00Z').getUTCDay()}
 function gymSelectDate(value,direction=1){
   let day=value>=gymStart&&Number.isFinite(gymWeekday(value))?value:gymStart;
-  while(!(day<gymFiveDayStart?gymLegacyOrder:gymWeekPlan)[gymWeekday(day)]){
+  while(!(day<gymWeeklyStart?gymLegacyOrder:gymWeekPlan)[gymWeekday(day)]){
     day=shift(day,direction);
   }
   selectedGymDate=day;
@@ -1500,12 +1524,12 @@ gymSelectDate(gymLocalDate.format(new Date()));
 function gymDate(){return selectedGymDate}
 function gymWeekDates(day){
   const weekday=gymWeekday(day);
-  if(day<gymFiveDayStart){
+  if(day<gymWeeklyStart){
     const friday=shift(day,-gymLegacyOffsets[weekday]);
-    return [0,3,5].map(offset=>shift(friday,offset)).filter(date=>date<gymFiveDayStart);
+    return [0,3,5].map(offset=>shift(friday,offset)).filter(date=>date<gymWeeklyStart);
   }
-  const monday=shift(day,1-weekday);
-  return [0,1,2,3,4].map(offset=>shift(monday,offset));
+  const monday=shift(day,-((weekday+6)%7));
+  return Array.from({length:7},(_,offset)=>shift(monday,offset));
 }
 function gymMoveWeek(direction){
   const dates=gymWeekDates(gymDate());
@@ -1515,7 +1539,7 @@ function gymMoveWeek(direction){
   gymSelectDate(gymWeekDates(gymDate())[0]);
   render();
 }
-function gymUsesLegacyLegPressKey(day){return day<gymFiveDayStart&&gymWeekday(day)!==3}
+function gymUsesLegacyLegPressKey(day){return day<gymWeeklyStart&&gymWeekday(day)!==3}
 function gymRecord(){
   const day=gymDate(),entry=state.gymSessions?.[day]||{};
   return gymUsesLegacyLegPressKey(day)&&entry.done14===undefined&&entry.done1!==undefined?{...entry,done14:entry.done1}:entry;
@@ -1531,10 +1555,11 @@ function gymWrite(key,value){
 }
 function gymSequence(day,entry){
   const weekday=gymWeekday(day);
-  if(day>=gymFiveDayStart){
-    const exercises=gymWeekPlan[weekday].exercises;
-    if(weekday!==5||!entry.skipRdl)return exercises;
-    return exercises.filter(([id])=>id!=='rdl').map(([id,dose])=>[id,id==='2'?gymExercises[id].dose:dose]);
+  if(day>=gymWeeklyStart){
+    const {exercises,alternative}=gymWeekPlan[weekday];
+    if(!alternative||!entry[alternative.key])return exercises;
+    return exercises.filter(([id])=>id!==alternative.remove)
+      .map(([id,dose])=>[id,id===alternative.target?alternative.dose:dose]);
   }
   const list=gymLegacyOrder[weekday].map(id=>id==='10'&&weekday===5&&entry.arms?'11':id);
   if(weekday===3&&entry.chest)list[list.indexOf('4А')]='4Б';
@@ -1544,7 +1569,7 @@ function gymLink(url,label){return '<a href="'+esc(url)+'" target="_blank" rel="
 function gymImage(url,label,fallback){
   return '<figure><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" referrerpolicy="no-referrer" src="'+esc(url)+'" alt="'+esc(label)+'" onerror="this.parentElement.hidden=true;this.closest(\'figure\').querySelector(\'small\').hidden=false"></a><figcaption>'+esc(label)+'</figcaption><small hidden>'+gymLink(fallback,'Открыть демонстрацию')+'</small></figure>';
 }
-function gymSessionTitle(day){const w=gymWeekday(day);return day>=gymFiveDayStart?(gymWeekPlan[w]?.title||'Тренировка'):({1:'Всё тело · грудь, спина, ноги и руки',3:'Всё тело · руки, ноги, спина и грудь',5:'Всё тело · акцент на спину'}[w]||'Тренировка')}
+function gymSessionTitle(day){const w=gymWeekday(day);return day>=gymWeeklyStart?(gymWeekPlan[w]?.title||'Тренировка'):({1:'Всё тело · грудь, спина, ноги и руки',3:'Всё тело · руки, ноги, спина и грудь',5:'Всё тело · акцент на спину'}[w]||'Тренировка')}
 const gymTechniqueCues={"1":["Спина сохраняет нейтральное положение","Колени направлены по линии носков","Стопы полностью на опоре"],"2":["Таз прижат к скамье","Валик чуть выше пяток","Сгибай колени плавно"],"3":["Лопатки устойчивы на скамье","Гриф к верхней части груди","Стопы на полу"],"5":["Грудь на опоре, если она есть","Локти движутся назад","Плавно выпрямляй руки"],"6":["Корпус устойчив","Локти направлены вниз","Рукоятка к верхней части груди"],"7":["Плечо не поднимай к уху","Веди руку в сторону","Контролируй возврат"],"8":["Сиди устойчиво боком","Отводи руку по дуге","Не поворачивай корпус"],"9":["Плечо остаётся устойчивым","Сгибай руку в локте","Плавно выпрямляй руку"],"10":["Локти примерно на месте","Разгибай руки в локтях","Не прогибай поясницу"],"11":["Плечо остаётся устойчивым","Выпрямляй локоть назад","Не раскачивай корпус"],"12":["Ладони друг к другу","Локти рядом с корпусом","Опускай гантели плавно"],"13":["Локти рядом с боками","Разгибай руки вниз","Не раскачивай корпус"],"14":["Спина и таз прижаты","Стопы полностью на платформе","Колени по линии носков","Глубина без округления поясницы"],"15":["Слегка держись за стену","Поднимай пятки плавно","Контролируй опускание"],"4А":["Спина на подушке","Локти слегка согнуты","Своди руки по дуге"],"4Б":["Стопы устойчивы на полу","Гантели по сторонам груди","Выжимай плавно"],"rdl":["Таз движется назад","Колени слегка согнуты","Гантели близко к ногам","Спина сохраняет положение"],"crunch":["Стопы на полу","Приподнимай плечи и лопатки","Не тяни голову руками"],"sidePlank":["Локоть под плечом","Корпус на одной линии","Дыши спокойно"],"treadmill":["Смотри вперёд","Держи комфортный темп","Сохраняй естественный шаг"]};
 function gymTechniqueChecklist(id,x){
  const cues=gymTechniqueCues[id];if(!cues)return '';
@@ -1553,7 +1578,7 @@ function gymTechniqueChecklist(id,x){
 function gymCompletedOn(day){
  if(day<gymStart)return false;
  const w=gymWeekday(day);
- if(!(day<gymFiveDayStart?gymLegacyOrder:gymWeekPlan)[w])return false;
+ if(!(day<gymWeeklyStart?gymLegacyOrder:gymWeekPlan)[w])return false;
  const raw=state.gymSessions?.[day];if(!raw)return false;
  const entry=gymUsesLegacyLegPressKey(day)&&raw.done14===undefined&&raw.done1!==undefined?{...raw,done14:raw.done1}:raw;
  const list=gymSequence(day,entry);
@@ -1580,23 +1605,24 @@ function sportChoose(tab){if(!['training','nutrition'].includes(tab)||tab===spor
 function sport(){return banner('Спорт','Тренировки, питание и активность')+'<div class="sport-tabs" role="group" aria-label="Раздел спорта"><button type="button" aria-pressed="'+(sportTab==='training')+'" onclick="sportChoose(\'training\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 7 11 11M4 9l5-5 3 3-5 5zM12 17l5-5 3 3-5 5z"/></svg>Тренировки</button><button type="button" aria-pressed="'+(sportTab==='nutrition')+'" onclick="sportChoose(\'nutrition\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 3c-3 3-3 8 0 10h2M19 3v18"/></svg>Питание</button></div><div class="sport-content">'+(sportTab==='training'?training():nutrition())+'</div>'}
 function training(){
   const day=gymDate(),weekday=gymWeekday(day),entry=gymRecord(),list=gymSequence(day,entry);
-  const fiveDay=day>=gymFiveDayStart;
+  const plan=day>=gymWeeklyStart?gymWeekPlan[weekday]:null;
   const dates=gymWeekDates(day);
   const tabs=dates.map(date=>'<button type="button" aria-pressed="'+(date===day)+'" class="'+(date===day?'primary':'small')+'" onclick="gymSelectDate(\''+date+'\');render()"><span class="gym-tab-day">'+gymDays[gymWeekday(date)]+' · '+fmt(date)+'</span><small class="gym-tab-target">'+esc(gymSessionTitle(date))+'</small></button>').join('');
   const firstWeek=dates[0]===gymStart;
   const stepWeek=direction=>'<button type="button" class="small" aria-label="'+(direction<0?'Предыдущая неделя':'Следующая неделя')+'" '+(direction<0&&firstWeek?'disabled':'')+' onclick="gymMoveWeek('+direction+')">'+(direction<0?'‹':'›')+'</button>';
   let choice='';
-  if(!fiveDay&&weekday===3)choice=gymChoice('chest','Вместо «бабочки» — жим гантелей',entry);
-  if(!fiveDay&&weekday===5)choice=gymChoice('arms','Вместо разгибания из-за головы — кикбэк',entry);
-  if(fiveDay&&weekday===5)choice=gymChoice('skipRdl','Вместо румынской тяги — дополнительный подход сгибаний ног',entry);
+  if(!plan&&weekday===3)choice=gymChoice('chest','Вместо «бабочки» — жим гантелей',entry);
+  if(!plan&&weekday===5)choice=gymChoice('arms','Вместо разгибания из-за головы — кикбэк',entry);
+  if(plan?.alternative)choice=gymChoice(plan.alternative.key,plan.alternative.label,entry);
   const completed=list.filter(([id])=>entry['done'+id]).length;
   const selector='<div class="gym-tabs">'+stepWeek(-1)+tabs+stepWeek(1)+'</div><div class="gym-date"><label>Дата тренировки <input type="date" min="'+gymStart+'" value="'+day+'" onchange="gymSelectDate(this.value||gymStart);render()"></label><b>'+day.split('-').reverse().join('.')+' · Выполнено '+completed+' из '+list.length+'</b></div>'+(choice?'<div class="gym-options">'+choice+'</div>':'');
   const progress='<div class="gym-progress"><div><span>Прогресс тренировки</span><strong>'+completed+' / '+list.length+'</strong></div><div class="gym-progress-track"><i style="width:'+Math.round(completed/list.length*100)+'%"></i></div></div>';
-  const notes=fiveDay&&weekday===3?'':'<details><summary>Рабочие подходы и отдых</summary><p>После перерыва можно начать с двух рабочих подходов на упражнение. Отдыхай 2–3 минуты после жимов и тяг и 1–2 минуты после упражнений на отдельные мышцы. Оставляй 2–3 повтора в запасе. Когда достигнешь верхней границы во всех подходах с хорошей техникой, прибавь минимальный шаг веса. В односторонних упражнениях повторы указаны на каждую сторону.</p>'+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</details>';
+  const sessionNote=plan?'<p><strong>'+esc(plan.duration)+'</strong> · '+esc(plan.note)+'</p>':'';
+  const notes=plan?.exercises.length===1?'':'<details><summary>Рабочие подходы и отдых</summary><p>Перед силовой разомнись 8–10 минут. Между тяжёлыми подходами отдыхай 2–3 минуты, при необходимости до 4, а между подходами на отдельные мышцы — 1–2 минуты. Оставляй около 2 чистых повторов в запасе. Когда во всех подходах дойдёшь до верхней границы повторов, прибавь минимальный шаг веса. В односторонних упражнениях повторы указаны на каждую сторону.</p><div class="gym-links">'+gymLink('https://jeffnippard.com/blogs/news/how-to-build-muscle-explained-in-5-levels','Ниппард о подходах и нагрузке')+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</div></details>';
   const sessionTitle='<div class="gym-session-title"><small>Направление тренировки</small><strong>'+esc(gymSessionTitle(day))+'</strong></div>';
-  const legacyChestNote=!fiveDay&&weekday===3?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':'';
+  const legacyChestNote=!plan&&weekday===3?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':'';
   const cards=list.map(([id,dose],index)=>gymCard(id,entry,index+1,dose)).join('');
-  return card(fiveDay?'Программа на пять дней':'Программа на три дня',selector+sessionTitle+progress+notes+legacyChestNote,'','gym-program')+'<div class="gym-list">'+cards+'</div><div class="sport-activity-bottom">'+activityCard(day)+'</div>';
+  return card(plan?'Программа на семь дней':'Программа на три дня',selector+sessionTitle+sessionNote+progress+notes+legacyChestNote,'','gym-program')+'<div class="gym-list">'+cards+'</div><div class="sport-activity-bottom">'+activityCard(day)+'</div>';
 }
 
 let journalDateOpen=null,journalDateMonth=null;
