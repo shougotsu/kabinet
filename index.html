@@ -475,6 +475,17 @@ dialog.journal-date-pop button{min-height:36px;border-radius:9px}
 .gym-ex-head h2{font-size:16px;font-weight:650;line-height:1.4;margin:4px 0}
 .gym-ex-head .gym-check{font-size:11px;gap:6px;margin:5px 0 0;white-space:nowrap}
 .gym-ex-head .gym-check input{width:21px;height:21px;min-width:21px;border-radius:7px}
+.gym-log{margin:12px 0 16px;padding:12px;border:1px solid #354760;border-radius:14px;background:#171f2e;display:grid;gap:10px;min-width:0}
+.gym-log h3{font-size:15px;margin:0}
+.gym-log p{margin:0;color:#b3c2d5;font-size:12px;overflow-wrap:anywhere}
+.gym-log-sets{display:grid;gap:7px}
+.gym-log-set{display:grid;grid-template-columns:2ch minmax(0,1fr) minmax(0,1fr) 36px;align-items:end;gap:6px}
+.gym-log-set [data-set-number]{align-self:center;text-align:center;color:#b3c2d5}
+.gym-log-set button{width:36px;padding:0;min-height:36px}
+.gym-log label{display:grid;gap:4px;min-width:0;font-size:12px;color:#b3c2d5}
+.gym-log input,.gym-log select,.gym-log textarea{width:100%;min-width:0;margin:0}
+.gym-log textarea{min-height:58px;resize:vertical}
+.gym-log .gym-log-add{justify-self:start}
 .gym-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 10px}
 .gym-kind{padding:5px 8px;border-radius:7px;background:#222e40;color:#b7c8de;font-size:11px}
 .gym-kind-base{background:#263a54;color:#c0d7f5}
@@ -1603,6 +1614,70 @@ function gymWorkoutItems(day){
  return [...manual,{id:'gym-completed-'+day,day,title:gymSessionTitle(day),done:true,fromGym:true}];
 }
 function openGymFromHome(day){gymSelectDate(day);sportTab='training';go('sport')}
+function gymToggleDone(id,done){
+  gymWrite('done'+id,done);
+  const card=document.getElementById('gym-ex-'+id);
+  card?.querySelector('.gym-check input')?.focus({preventScroll:true});
+  const log=card?.querySelector('.gym-log');
+  if(done&&log?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    log.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'});
+  }
+}
+function gymLogRow(id,index,set={}){
+  const quantity=id==='treadmill'?'Минуты':id==='sidePlank'?'Секунды':'Повторы';
+  const weight=id==='treadmill'?'Скорость, км/ч':'Вес, кг';
+  return '<div class="gym-log-set"><span data-set-number>'+index+'</span>'+
+    '<label>'+weight+'<input name="weight" type="number" min="0" step="any" inputmode="decimal" placeholder="—" value="'+esc(set.weight??'')+'"></label>'+
+    '<label>'+quantity+'<input name="quantity" type="number" min="1" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.quantity??'')+'"></label>'+
+    '<button type="button" class="small" aria-label="Удалить подход '+index+'" onclick="gymLogRows(this)">×</button></div>';
+}
+function gymLogRows(button,add=false){
+  const form=button.closest('form'),sets=form.querySelector('.gym-log-sets');
+  if(add)sets.insertAdjacentHTML('beforeend',gymLogRow(form.dataset.exercise,sets.children.length+1));
+  else button.closest('.gym-log-set').remove();
+  if(!sets.children.length)sets.insertAdjacentHTML('beforeend',gymLogRow(form.dataset.exercise,1));
+  Array.from(sets.children).forEach((row,i)=>{
+    row.querySelector('[data-set-number]').textContent=i+1;
+    row.querySelector('button').setAttribute('aria-label','Удалить подход '+(i+1));
+  });
+  gymSaveLog(form);
+  (add?sets.lastElementChild.querySelector('input'):form.querySelector('.gym-log-add')).focus();
+}
+function gymSaveLog(form){
+  const day=state.gymSessions[form.dataset.day];
+  const id=form.dataset.exercise;
+  day.logs??={};
+  day.logs[id]={
+    sets:Array.from(form.querySelectorAll('.gym-log-set'),row=>{
+      const weight=row.querySelector('[name="weight"]'),quantity=row.querySelector('[name="quantity"]');
+      return {weight:weight.validity.valid?weight.value:'',quantity:quantity.validity.valid?quantity.value:''};
+    }).filter(({weight,quantity})=>weight!==''||quantity!==''),
+    effort:form.elements.effort.value,
+    note:form.elements.note.value
+  };
+  save();
+}
+function gymLog(id,entry){
+  const log=entry.logs?.[id];
+  const sets=log?.sets?.length?log.sets:[{}];
+  const effort=id==='treadmill'||id==='sidePlank'?
+    [['','Выбрать'],['light','Легко'],['medium','Умеренно'],['hard','Тяжело']]:
+    [['','Выбрать'],['light','Легко · 4+ повтора в запасе'],['medium','Умеренно · 2–3 в запасе'],['hard','Тяжело · 0–1 в запасе']];
+  const previousDay=Object.keys(state.gymSessions??{}).filter(day=>day<gymDate()&&state.gymSessions[day]?.logs?.[id]?.sets?.length).sort().at(-1);
+  const unit=id==='treadmill'?' мин':id==='sidePlank'?' с':' повт.';
+  const weightUnit=id==='treadmill'?' км/ч':' кг';
+  const previous=previousDay?state.gymSessions[previousDay].logs[id].sets.map(({weight,quantity})=>
+    [weight!==''?weight+weightUnit:'',quantity!==''?quantity+unit:''].filter(Boolean).join(' × ')).join(' · '):'';
+  const perSide=['7','8','9','11','sidePlank','deadBug'].includes(id)?'<p>Указывай результат на одну сторону. Разницу между сторонами можно записать в ощущениях.</p>':'';
+  return '<form class="gym-log" data-exercise="'+esc(id)+'" data-day="'+esc(gymDate())+'" oninput="gymSaveLog(this)" onsubmit="event.preventDefault()">'+
+    '<h3>Журнал подходов</h3>'+
+    (previous?'<p>Прошлый раз · '+esc(fmt(previousDay))+' · '+esc(previous)+'</p>':'')+perSide+
+    '<div class="gym-log-sets">'+sets.map((set,i)=>gymLogRow(id,i+1,set)).join('')+'</div>'+
+    '<button type="button" class="small gym-log-add" onclick="gymLogRows(this,true)">+ Подход</button>'+
+    '<label>Усилие<select name="effort">'+effort.map(([value,label])=>'<option value="'+value+'"'+(value===log?.effort?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
+    '<label>Ощущения<textarea name="note" rows="2" maxlength="500" placeholder="Что чувствовал, как шла техника">'+esc(log?.note??'')+'</textarea></label>'+
+    '<p>Сохраняется автоматически</p></form>';
+}
 function gymCard(id,entry,position,dose){
   const x=gymExercises[id];
   const pics=x.equipment.map((url,i)=>gymImage(url,i?'Канат':'Оборудование',x.demo||x.video));
@@ -1610,7 +1685,7 @@ function gymCard(id,entry,position,dose){
   const kind=id==='sidePlank'?'Статическое упражнение на корпус':id==='crunch'?'Изолирующее упражнение':x.kind??(['1','3','5','6','14','4Б'].includes(id)?'Базовое упражнение':'Изолирующее упражнение');
   const rest=id==='treadmill'?'По необходимости · без подходов':id==='sidePlank'?'1–2 минуты':kind==='Базовое упражнение'?'2–3 минуты':'1–2 минуты';
   const done=!!entry['done'+id],base=kind==='Базовое упражнение';
-  return '<section class="card gym-ex'+(done?' gym-done':'')+'"><div class="gym-ex-head"><span class="gym-number">'+String(position).padStart(2,'0')+'</span><h2>'+esc(x.name)+'</h2><label class="gym-check"><input type="checkbox" aria-label="Отметить упражнение выполненным" onchange="gymWrite(\'done'+id+'\',this.checked)" '+(done?'checked':'')+'><span>Сделано</span></label></div><div class="gym-meta"><span class="gym-kind'+(base?' gym-kind-base':'')+'">'+kind+'</span><strong>'+esc(dose??x.dose)+'</strong></div><div class="gym-rest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6" stroke-linecap="round"/></svg><span>'+(id==='treadmill'?'Отдых':'Отдых между подходами')+'</span><strong>'+esc(rest)+'</strong></div><p class="gym-description">'+esc(x.description)+'</p><div class="gym-media">'+pics.join('')+'</div>'+gymTechniqueChecklist(id,x)+'<div class="gym-links"><a class="gym-video" href="'+esc(x.video)+'" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg><span>'+esc(x.videoLabel)+'</span></a>'+(x.demo?gymLink(x.demo,x.photo?'Демонстрация':'Фото и техника'):'')+(x.extra?gymLink(x.extra,x.extraLabel||'Исходный вариант'):'')+'</div>'+(x.videoNote?'<small>'+esc(x.videoNote)+'</small>':'')+'</section>';
+  return '<section id="gym-ex-'+esc(id)+'" class="card gym-ex'+(done?' gym-done':'')+'"><div class="gym-ex-head"><span class="gym-number">'+String(position).padStart(2,'0')+'</span><h2>'+esc(x.name)+'</h2><label class="gym-check"><input type="checkbox" aria-label="Отметить упражнение выполненным" onchange="gymToggleDone(\''+id+'\',this.checked)" '+(done?'checked':'')+'><span>Сделано</span></label></div>'+(done?gymLog(id,entry):'')+'<div class="gym-meta"><span class="gym-kind'+(base?' gym-kind-base':'')+'">'+kind+'</span><strong>'+esc(dose??x.dose)+'</strong></div><div class="gym-rest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6" stroke-linecap="round"/></svg><span>'+(id==='treadmill'?'Отдых':'Отдых между подходами')+'</span><strong>'+esc(rest)+'</strong></div><p class="gym-description">'+esc(x.description)+'</p><div class="gym-media">'+pics.join('')+'</div>'+gymTechniqueChecklist(id,x)+'<div class="gym-links"><a class="gym-video" href="'+esc(x.video)+'" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg><span>'+esc(x.videoLabel)+'</span></a>'+(x.demo?gymLink(x.demo,x.photo?'Демонстрация':'Фото и техника'):'')+(x.extra?gymLink(x.extra,x.extraLabel||'Исходный вариант'):'')+'</div>'+(x.videoNote?'<small>'+esc(x.videoNote)+'</small>':'')+'</section>';
 }
 function gymChoice(key,label,entry){return '<label class="gym-check"><input type="checkbox" onchange="gymWrite(\''+key+'\',this.checked)" '+(entry[key]?'checked':'')+'> '+label+'</label>'}
 let sportTab='training';
