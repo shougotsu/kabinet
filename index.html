@@ -1125,14 +1125,20 @@ function createJournalCloud(){
 }
 
 function installStudyJanuary(data){
- if(!Array.isArray(data?.tasks)||data.studyJanuary2027===1)return false;
+ if(!Array.isArray(data?.tasks))return false;
+ const before=data.tasks.length;
+ data.tasks=data.tasks.filter(t=>!/^study-min4-2027-01-(?:0[1-9]|[12]\d|3[01])$/.test(String(t.id)));
+ const changed=data.tasks.length!==before;
+ if(data.studyJanuary2027===2)return changed;
+ if(data.studyJanuary2027!==1){
  const ids=new Set(data.tasks.map(t=>t.id));
- for(let i=0;i<51;i++){
+ for(let i=0;i<20;i++){
   const day=new Date(Date.UTC(2026,11,12+i)).toISOString().slice(0,10);
   const id='study-min4-'+day;
   if(!ids.has(id)&&!data.tasks.some(t=>t.day===day&&String(t.title||'').trim().toLowerCase()==='учёба минимум 4 часа')){data.tasks.push({id,day,time:'09:00',section:'Главное',title:'Учёба минимум 4 часа',done:false});ids.add(id)}
  }
- data.studyJanuary2027=1;return true;
+ }
+ data.studyJanuary2027=2;return true;
 }
 function removeRoutineSteps(data){
  if(!Array.isArray(data?.tasks))return false;
