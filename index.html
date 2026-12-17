@@ -448,6 +448,7 @@ dialog.journal-date-pop button{min-height:36px;border-radius:9px}
 .gym-log p{margin:0;color:#b3c2d5;font-size:12px;overflow-wrap:anywhere}
 .gym-log-sets{display:grid;gap:7px}
 .gym-log-set{display:grid;grid-template-columns:2ch minmax(0,1fr) minmax(0,1fr) 36px;align-items:end;gap:6px}
+.gym-log-set.with-seconds{grid-template-columns:2ch repeat(3,minmax(0,1fr)) 36px}
 .gym-log-set [data-set-number]{align-self:center;text-align:center;color:#b3c2d5}
 .gym-log-set button{width:36px;padding:0;min-height:36px}
 .gym-log label{display:grid;gap:4px;min-width:0;font-size:12px;color:#b3c2d5}
@@ -902,6 +903,66 @@ function editMeal(id,d){
 }
 
 const gymExercises={
+  "wristFlex": {
+    "name": "Сгибание кисти с гантелью",
+    "kind": "Домашнее упражнение на хват и предплечья",
+    "dose": "2 × 12–15 на руку",
+    "description": "Сядь и положи предплечье на бедро ладонью вверх. Кисть свисает за коленом. Согни запястье, затем плавно опусти гантель, сохраняя опору предплечья.",
+    "photo": "https://www.kentcht.nhs.uk/wp-content/uploads/2026/08/wrist-flexion-with-weight.jpg",
+    "video": "https://www.youtube.com/watch?v=X1Xz5-m0RaA",
+    "videoLabel": "Ларратт о сгибании кисти",
+    "equipment": [],
+    "homeGrip": true,
+    "perSide": true
+  },
+  "farmerHold": {
+    "name": "Удержание гантелей по бокам",
+    "kind": "Домашнее упражнение на хват и предплечья",
+    "dose": "2 × 20–40 секунд",
+    "description": "Встань ровно с гантелями по бокам. Держи кисти в нейтральном положении и дыши спокойно. Закончи подход, пока ещё можешь опустить обе гантели под контролем. В журнале указывай вес одной гантели.",
+    "photo": "https://i.ytimg.com/vi/h3I-fD7RYgE/hqdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=h3I-fD7RYgE",
+    "videoLabel": "Видео удержания гантелей",
+    "equipment": [],
+    "homeGrip": true,
+    "perSide": false
+  },
+  "handGripper": {
+    "name": "Сжатия кистевого эспандера",
+    "kind": "Домашнее упражнение на хват и предплечья",
+    "dose": "2 × 8–15 на руку",
+    "description": "Установи одну рукоятку в ладонь, обхвати вторую пальцами. Плавно сожми рукоятки и под контролем разожми. Держи запястье ровно. Если сопротивление не размечено в кг, укажи модель или уровень в ощущениях.",
+    "photo": "https://i.ytimg.com/vi/4vyQMJqKPYY/hqdefault.jpg",
+    "video": "https://www.youtube.com/watch?v=4vyQMJqKPYY",
+    "videoLabel": "Видео техники сжатия",
+    "equipment": [],
+    "homeGrip": true,
+    "perSide": true
+  },
+  "forearmPronation": {
+    "name": "Пронация предплечья с лёгким весом",
+    "kind": "Домашнее упражнение на хват и предплечья",
+    "dose": "2 × 12–15 на руку",
+    "description": "Обопрись предплечьем о бедро, согни локоть. Возьми лёгкий молоток или гантель ближе к одному краю рукоятки. Начни с большого пальца вверх и медленно поворачивай ладонь к полу. Локоть и плечо остаются на месте.",
+    "photo": "https://www.kentcht.nhs.uk/wp-content/uploads/2026/08/Forearm-supination-pronation-with-weighted-stick.png",
+    "video": "https://www.youtube.com/watch?v=r6Hk7csZuZE",
+    "videoLabel": "Видео пронации на блоке",
+    "equipment": [],
+    "homeGrip": true,
+    "perSide": true
+  },
+  "wristExtension": {
+    "name": "Разгибание кисти с гантелью",
+    "kind": "Домашнее упражнение на хват и предплечья",
+    "dose": "2 × 12–20 на руку",
+    "description": "Положи предплечье на бедро ладонью вниз, кисть чуть дальше колена. Подними тыльную сторону кисти и медленно опусти. Возьми лёгкую гантель, чтобы предплечье оставалось на опоре.",
+    "photo": "https://www.kentcht.nhs.uk/wp-content/uploads/2026/08/Seated-wrist-extension.jpg",
+    "video": "https://www.kentcht.nhs.uk/leaflet/wrist-strength/#wrist-exercises",
+    "videoLabel": "Фото и техника от NHS",
+    "equipment": [],
+    "homeGrip": true,
+    "perSide": true
+  },
   "1": {
     "name": "Присед в Смите",
     "dose": "3 × 8–12",
@@ -1237,11 +1298,25 @@ const gymThreeDayPlan={
     exercises:[['14','4 × 10–15'],['3','3 × 8–12'],['5','3 × 10–15'],['2','3 × 10–15'],['8','3 × 12–20'],['12','3 × 10–15'],['13','3 × 10–15']]
   }
 };
+const gymHomePlan={
+  2:{
+    title:'Дома · хват и сгибание кисти',duration:'15–20 минут',home:true,
+    note:'Подготовь гантели или кистевой эспандер. Отдыхай 60–90 секунд. Записывай секунды удержания и повторы сгибаний.',
+    exercises:[['wristFlex'],['farmerHold']],
+    alternative:{key:'useGripper',label:'Заменить удержание гантелей на кистевой эспандер',remove:'farmerHold',target:'handGripper',dose:'2 × 8–15 на руку'}
+  },
+  4:{
+    title:'Дома · пронация и разгибание кисти',duration:'15–20 минут',home:true,
+    note:'Начни с лёгкого веса и плавного движения. Отдыхай 60–90 секунд. Если хват устаёт раньше спины в пятничных тягах, сократи пронацию до одного подхода.',
+    exercises:[['forearmPronation'],['wristExtension']]
+  }
+};
+const gymTrainingWeek={...gymThreeDayPlan,...gymHomePlan};
 function gymSchedule(day){
   if(day<gymWeeklyStart)return gymLegacyOrder;
   if(day<gymTransitionStart)return gymWeekPlan;
   if(day<gymThreeDayStart)return gymTransitionPlan;
-  return gymThreeDayPlan;
+  return gymTrainingWeek;
 }
 const gymLocalDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Belgrade',year:'numeric',month:'2-digit',day:'2-digit'});
 function gymWeekday(day){return new Date(day+'T12:00:00Z').getUTCDay()}
@@ -1338,9 +1413,11 @@ function gymToggleDone(id,done){
 function gymLogRow(id,index,set={}){
   const quantity=id==='treadmill'?'Минуты':id==='sidePlank'?'Секунды':'Повторы';
   const weight=id==='treadmill'?'Скорость, км/ч':'Вес, кг';
-  return '<div class="gym-log-set"><span data-set-number>'+index+'</span>'+
+  const homeGrip=gymExercises[id]?.homeGrip;
+  const seconds=homeGrip?'<label>Секунды<input name="seconds" type="number" min="1" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.seconds??'')+'"></label>':'';
+  return '<div class="gym-log-set'+(homeGrip?' with-seconds':'')+'"><span data-set-number>'+index+'</span>'+
     '<label>'+weight+'<input name="weight" type="number" min="0" step="any" inputmode="decimal" placeholder="—" value="'+esc(set.weight??'')+'"></label>'+
-    '<label>'+quantity+'<input name="quantity" type="number" min="1" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.quantity??'')+'"></label>'+
+    '<label>'+quantity+'<input name="quantity" type="number" min="1" step="1" inputmode="numeric" placeholder="—" value="'+esc(set.quantity??'')+'"></label>'+seconds+
     '<button type="button" class="small" aria-label="Удалить подход '+index+'" onclick="gymLogRows(this)">×</button></div>';
 }
 function gymLogRows(button,add=false){
@@ -1362,8 +1439,10 @@ function gymSaveLog(form){
   day.logs[id]={
     sets:Array.from(form.querySelectorAll('.gym-log-set'),row=>{
       const weight=row.querySelector('[name="weight"]'),quantity=row.querySelector('[name="quantity"]');
-      return {weight:weight.validity.valid?weight.value:'',quantity:quantity.validity.valid?quantity.value:''};
-    }).filter(({weight,quantity})=>weight!==''||quantity!==''),
+      const seconds=row.querySelector('[name="seconds"]');
+      return {weight:weight.validity.valid?weight.value:'',quantity:quantity.validity.valid?quantity.value:'',
+        ...(seconds?.validity.valid&&seconds.value?{seconds:seconds.value}:{})};
+    }).filter(({weight,quantity,seconds})=>weight!==''||quantity!==''||seconds),
     effort:form.elements.effort.value,
     note:form.elements.note.value
   };
@@ -1378,9 +1457,9 @@ function gymLog(id,entry){
   const previousDay=Object.keys(state.gymSessions??{}).filter(day=>day<gymDate()&&state.gymSessions[day]?.logs?.[id]?.sets?.length).sort().at(-1);
   const unit=id==='treadmill'?' мин':id==='sidePlank'?' с':' повт.';
   const weightUnit=id==='treadmill'?' км/ч':' кг';
-  const previous=previousDay?state.gymSessions[previousDay].logs[id].sets.map(({weight,quantity})=>
-    [weight!==''?weight+weightUnit:'',quantity!==''?quantity+unit:''].filter(Boolean).join(' × ')).join(' · '):'';
-  const perSide=['7','8','9','11','sidePlank','deadBug'].includes(id)?'<p>Указывай результат на одну сторону. Разницу между сторонами можно записать в ощущениях.</p>':'';
+  const previous=previousDay?state.gymSessions[previousDay].logs[id].sets.map(({weight,quantity,seconds})=>
+    [weight!==''?weight+weightUnit:'',quantity!==''?quantity+unit:'',seconds?seconds+' с':''].filter(Boolean).join(' × ')).join(' · '):'';
+  const perSide=(gymExercises[id]?.perSide||['7','8','9','11','sidePlank','deadBug'].includes(id))?'<p>Указывай результат на одну сторону. Разницу между сторонами можно записать в ощущениях.</p>':'';
   return '<form class="gym-log" data-exercise="'+esc(id)+'" data-day="'+esc(gymDate())+'" oninput="gymSaveLog(this)" onsubmit="event.preventDefault()">'+
     '<h3>Журнал подходов</h3>'+
     (previous?'<p>Прошлый раз · '+esc(fmt(previousDay))+' · '+esc(previous)+'</p>':'')+perSide+
@@ -1395,7 +1474,7 @@ function gymCard(id,entry,position,dose){
   const pics=x.equipment.map((url,i)=>gymImage(url,i?'Канат':'Оборудование',x.demo||x.video));
   if(x.photo&&!gymTechniqueCues[id])pics.push(gymImage(x.photo,'Техника',x.demo||x.video));
   const kind=id==='sidePlank'?'Статическое упражнение на корпус':id==='crunch'?'Изолирующее упражнение':x.kind??(['1','3','5','6','14','4Б'].includes(id)?'Базовое упражнение':'Изолирующее упражнение');
-  const rest=id==='treadmill'?'По необходимости · без подходов':id==='sidePlank'?'1–2 минуты':kind==='Базовое упражнение'?'2–3 минуты':'1–2 минуты';
+  const rest=x.homeGrip?'60–90 секунд':id==='treadmill'?'По необходимости · без подходов':id==='sidePlank'?'1–2 минуты':kind==='Базовое упражнение'?'2–3 минуты':'1–2 минуты';
   const done=!!entry['done'+id],base=kind==='Базовое упражнение';
   return '<section id="gym-ex-'+esc(id)+'" class="card gym-ex'+(done?' gym-done':'')+'"><div class="gym-ex-head"><span class="gym-number">'+String(position).padStart(2,'0')+'</span><h2>'+esc(x.name)+'</h2><label class="gym-check"><input type="checkbox" aria-label="Отметить упражнение выполненным" onchange="gymToggleDone(\''+id+'\',this.checked)" '+(done?'checked':'')+'><span>Сделано</span></label></div>'+(done?gymLog(id,entry):'')+'<div class="gym-meta"><span class="gym-kind'+(base?' gym-kind-base':'')+'">'+kind+'</span><strong>'+esc(dose??x.dose)+'</strong></div><div class="gym-rest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6" stroke-linecap="round"/></svg><span>'+(id==='treadmill'?'Отдых':'Отдых между подходами')+'</span><strong>'+esc(rest)+'</strong></div><p class="gym-description">'+esc(x.description)+'</p><div class="gym-media">'+pics.join('')+'</div>'+gymTechniqueChecklist(id,x)+'<div class="gym-links"><a class="gym-video" href="'+esc(x.video)+'" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7z"/></svg><span>'+esc(x.videoLabel)+'</span></a>'+(x.demo?gymLink(x.demo,x.photo?'Демонстрация':'Фото и техника'):'')+(x.extra?gymLink(x.extra,x.extraLabel||'Исходный вариант'):'')+'</div>'+(x.videoNote?'<small>'+esc(x.videoNote)+'</small>':'')+'</section>';
 }
@@ -1492,11 +1571,11 @@ function training(){
   const selector='<div class="gym-tabs">'+stepWeek(-1)+tabs+stepWeek(1)+'</div><div class="gym-date"><label>Дата тренировки <input type="date" min="'+gymStart+'" value="'+day+'" onchange="gymSelectDate(this.value||gymStart);render()"></label><b>'+day.split('-').reverse().join('.')+' · Выполнено '+completed+' из '+list.length+'</b></div>'+(choice?'<div class="gym-options">'+choice+'</div>':'');
   const progress='<div class="gym-progress"><div><span>Прогресс тренировки</span><strong>'+completed+' / '+list.length+'</strong></div><div class="gym-progress-track"><i style="width:'+Math.round(completed/list.length*100)+'%"></i></div></div>';
   const sessionNote=plan?'<p><strong>'+esc(plan.duration)+'</strong> · '+esc(plan.note)+'</p>':'';
-  const notes=plan&&weekday===0?'':'<details><summary>Рабочие подходы и отдых</summary><p>Между тяжёлыми подходами отдыхай 2–3 минуты, при необходимости до 4, а между подходами на отдельные мышцы — 1–2 минуты. Оставляй около 2 чистых повторов в запасе. Когда во всех подходах дойдёшь до верхней границы повторов, прибавь минимальный шаг веса. В односторонних упражнениях повторы указаны на каждую сторону.</p><div class="gym-links"><button type="button" class="small" onclick="sportChoose(\'warmup\')">Домашняя разминка</button>'+gymLink('https://jeffnippard.com/blogs/news/how-to-build-muscle-explained-in-5-levels','Ниппард о подходах и нагрузке')+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</div></details>';
+  const notes=plan?.home||(plan&&weekday===0)?'':'<details><summary>Рабочие подходы и отдых</summary><p>Между тяжёлыми подходами отдыхай 2–3 минуты, при необходимости до 4, а между подходами на отдельные мышцы — 1–2 минуты. Оставляй около 2 чистых повторов в запасе. Когда во всех подходах дойдёшь до верхней границы повторов, прибавь минимальный шаг веса. В односторонних упражнениях повторы указаны на каждую сторону.</p><div class="gym-links"><button type="button" class="small" onclick="sportChoose(\'warmup\')">Домашняя разминка</button>'+gymLink('https://jeffnippard.com/blogs/news/how-to-build-muscle-explained-in-5-levels','Ниппард о подходах и нагрузке')+gymLink('https://www.youtube.com/watch?v=XFpT41748hM','Исходный ролик Теннисона и Ниппарда')+'</div></details>';
   const sessionTitle='<div class="gym-session-title"><small>Направление тренировки</small><strong>'+esc(gymSessionTitle(day))+'</strong></div>';
   const legacyChestNote=!plan&&weekday===3?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':'';
   const cards=list.map(([id,dose],index)=>gymCard(id,entry,index+1,dose)).join('');
-  return card(day>=gymWeeklyStart&&day<gymThreeDayStart?'Расписание тренировок':'Программа на три дня',selector+sessionTitle+sessionNote+progress+notes+legacyChestNote,'','gym-program')+'<div class="gym-list">'+cards+'</div><div class="sport-activity-bottom">'+activityCard(day)+'</div>';
+  return card(day>=gymWeeklyStart&&day<gymThreeDayStart?'Расписание тренировок':day>=gymThreeDayStart?'3 дня в зале и 2 дома':'Программа на три дня',selector+sessionTitle+sessionNote+progress+notes+legacyChestNote,'','gym-program')+'<div class="gym-list">'+cards+'</div><div class="sport-activity-bottom">'+activityCard(day)+'</div>';
 }
 
 let journalDateOpen=null,journalDateMonth=null;
