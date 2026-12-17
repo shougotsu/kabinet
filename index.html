@@ -423,6 +423,22 @@ dialog.journal-date-pop button{min-height:36px;border-radius:9px}
 .gym-ex{padding:19px;border:1px solid #263247;box-shadow:none;transition:border-color var(--ui-motion,750ms),background var(--ui-motion,750ms)}
 .gym-ex.gym-done{border-color:#466384}
 .gym-ex-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:10px}
+.sport-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.sport-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px}
+.sport-tabs button[aria-pressed=true]{background:#304561;color:#edf4ff}
+.sport-tabs svg{width:16px;height:16px}
+.weight-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.weight-form label{display:grid;gap:4px;flex:1 1 120px;min-width:0}
+.weight-form input{width:100%;min-width:0;margin:0}
+.weight-stats{display:flex;flex-wrap:wrap;gap:12px 24px;margin:12px 0}
+.weight-stats div{display:grid;gap:4px}
+.weight-stats small,.weight-chart-caption{color:var(--muted)}
+.weight-chart{height:126px;position:relative;margin:12px 0 6px;border-bottom:1px solid var(--line);background:linear-gradient(to bottom,var(--line) 1px,transparent 1px) 0 0/100% 25%}
+.weight-chart span{position:absolute;bottom:0;width:2.6%;border-radius:4px 4px 0 0;background:#8eb5f0}
+.weight-chart-caption{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.weight-history{padding:0;list-style:none}
+.weight-history li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+@media(max-width:480px){.sport-tabs button{font-size:12px;padding-inline:8px}.sport-tabs svg{display:none}}
 .gym-number{display:grid;place-items:center;min-width:32px;height:32px;border-radius:9px;background:#233147;color:#9fb9dc;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
 .gym-ex-head h2{font-size:16px;font-weight:650;line-height:1.4;margin:4px 0}
 .gym-ex-head .gym-check{font-size:11px;gap:6px;margin:5px 0 0;white-space:nowrap}
@@ -1186,11 +1202,31 @@ const gymWeekPlan={
     alternative:{key:'skipRdl',label:'Если румынская тяга неудобна — добавь подход сгибаний ног',remove:'rdl',target:'2',dose:'4 × 10–15'}
   }
 };
+const gymThreeDayStart='2026-12-21';
+const gymThreeDayPlan={
+  1:{
+    title:'Всё тело · наклонный жим и жим ногами',duration:'65–75 минут',
+    note:'Разогрейся лёгкими подходами перед рабочим весом в наклонном жиме и жиме ногами.',
+    exercises:[['3','4 × 6–8'],['14','4 × 8–12'],['5','4 × 8–12'],['2','3 × 10–15'],['7','3 × 12–20'],['10','3 × 10–15'],['15','2 × 12–20']]
+  },
+  3:{
+    title:'Всё тело · задняя поверхность бедра, спина и бицепс',duration:'60–70 минут',
+    note:'В румынской тяге начни с лёгких гантелей, оставляй 2–3 повтора в запасе.',
+    exercises:[['rdl','3 × 8–10'],['6','4 × 8–12'],['4Б','4 × 8–12'],['9','3 × 10–15'],['15','3 × 12–20'],['crunch','3 × 10–15']],
+    alternative:{key:'skipRdl',label:'Если румынская тяга неудобна — сделай сгибание ног лёжа',remove:'rdl',target:'2',dose:'3 × 10–15'}
+  },
+  5:{
+    title:'Всё тело · ноги, спина и руки',duration:'60–75 минут',
+    note:'Для наклонного жима выбери вес под 8–12 повторений с запасом около двух чистых повторов.',
+    exercises:[['14','4 × 10–15'],['3','3 × 8–12'],['5','3 × 10–15'],['2','3 × 10–15'],['8','3 × 12–20'],['12','3 × 10–15'],['13','3 × 10–15']]
+  }
+};
+function gymSchedule(day){return day<gymWeeklyStart?gymLegacyOrder:day<gymThreeDayStart?gymWeekPlan:gymThreeDayPlan}
 const gymLocalDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Belgrade',year:'numeric',month:'2-digit',day:'2-digit'});
 function gymWeekday(day){return new Date(day+'T12:00:00Z').getUTCDay()}
 function gymSelectDate(value,direction=1){
   let day=value>=gymStart&&Number.isFinite(gymWeekday(value))?value:gymStart;
-  while(!(day<gymWeeklyStart?gymLegacyOrder:gymWeekPlan)[gymWeekday(day)]){
+  while(!gymSchedule(day)[gymWeekday(day)]){
     day=shift(day,direction);
   }
   selectedGymDate=day;
@@ -1205,7 +1241,7 @@ function gymWeekDates(day){
     return [0,3,5].map(offset=>shift(friday,offset)).filter(date=>date<gymWeeklyStart);
   }
   const monday=shift(day,-((weekday+6)%7));
-  return Array.from({length:7},(_,offset)=>shift(monday,offset));
+  return (day<gymThreeDayStart?[0,1,2,3,4,5,6]:[0,2,4]).map(offset=>shift(monday,offset));
 }
 function gymMoveWeek(direction){
   const dates=gymWeekDates(gymDate());
@@ -1232,10 +1268,13 @@ function gymWrite(key,value){
 function gymSequence(day,entry){
   const weekday=gymWeekday(day);
   if(day>=gymWeeklyStart){
-    const {exercises,alternative}=gymWeekPlan[weekday];
+    const {exercises,alternative}=gymSchedule(day)[weekday];
     if(!alternative||!entry[alternative.key])return exercises;
-    return exercises.filter(([id])=>id!==alternative.remove)
-      .map(([id,dose])=>[id,id===alternative.target?alternative.dose:dose]);
+    const hasTarget=exercises.some(([id])=>id===alternative.target);
+    return exercises.flatMap(([id,dose])=>{
+      if(id===alternative.remove)return hasTarget?[]:[[alternative.target,alternative.dose]];
+      return [[id,id===alternative.target?alternative.dose:dose]];
+    });
   }
   const list=gymLegacyOrder[weekday].map(id=>id==='10'&&weekday===5&&entry.arms?'11':id);
   if(weekday===3&&entry.chest)list[list.indexOf('4А')]='4Б';
@@ -1245,7 +1284,7 @@ function gymLink(url,label){return '<a href="'+esc(url)+'" target="_blank" rel="
 function gymImage(url,label,fallback){
   return '<figure><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" referrerpolicy="no-referrer" src="'+esc(url)+'" alt="'+esc(label)+'" onerror="this.parentElement.hidden=true;this.closest(\'figure\').querySelector(\'small\').hidden=false"></a><figcaption>'+esc(label)+'</figcaption><small hidden>'+gymLink(fallback,'Открыть демонстрацию')+'</small></figure>';
 }
-function gymSessionTitle(day){const w=gymWeekday(day);return day>=gymWeeklyStart?(gymWeekPlan[w]?.title||'Тренировка'):({1:'Всё тело · грудь, спина, ноги и руки',3:'Всё тело · руки, ноги, спина и грудь',5:'Всё тело · акцент на спину'}[w]||'Тренировка')}
+function gymSessionTitle(day){const w=gymWeekday(day);return day>=gymWeeklyStart?(gymSchedule(day)[w]?.title||'Тренировка'):({1:'Всё тело · грудь, спина, ноги и руки',3:'Всё тело · руки, ноги, спина и грудь',5:'Всё тело · акцент на спину'}[w]||'Тренировка')}
 const gymTechniqueCues={"1":["Спина сохраняет нейтральное положение","Колени направлены по линии носков","Стопы полностью на опоре"],"2":["Таз прижат к скамье","Валик чуть выше пяток","Сгибай колени плавно"],"3":["Лопатки устойчивы на скамье","Гриф к верхней части груди","Стопы на полу"],"5":["Грудь на опоре, если она есть","Локти движутся назад","Плавно выпрямляй руки"],"6":["Корпус устойчив","Локти направлены вниз","Рукоятка к верхней части груди"],"7":["Плечо не поднимай к уху","Веди руку в сторону","Контролируй возврат"],"8":["Сиди устойчиво боком","Отводи руку по дуге","Не поворачивай корпус"],"9":["Плечо остаётся устойчивым","Сгибай руку в локте","Плавно выпрямляй руку"],"10":["Локти примерно на месте","Разгибай руки в локтях","Не прогибай поясницу"],"11":["Плечо остаётся устойчивым","Выпрямляй локоть назад","Не раскачивай корпус"],"12":["Ладони друг к другу","Локти рядом с корпусом","Опускай гантели плавно"],"13":["Локти рядом с боками","Разгибай руки вниз","Не раскачивай корпус"],"14":["Спина и таз прижаты","Стопы полностью на платформе","Колени по линии носков","Глубина без округления поясницы"],"15":["Слегка держись за стену","Поднимай пятки плавно","Контролируй опускание"],"4А":["Спина на подушке","Локти слегка согнуты","Своди руки по дуге"],"4Б":["Стопы устойчивы на полу","Гантели по сторонам груди","Выжимай плавно"],"rdl":["Таз движется назад","Колени слегка согнуты","Гантели близко к ногам","Спина сохраняет положение"],"crunch":["Стопы на полу","Приподнимай плечи и лопатки","Не тяни голову руками"],"deadBug":["Опускай противоположные руку и ногу","Сохраняй положение поясницы","Двигайся медленно"],"sidePlank":["Локоть под плечом","Корпус на одной линии","Дыши спокойно"],"treadmill":["Смотри вперёд","Держи комфортный темп","Сохраняй естественный шаг"]};
 function gymTechniqueChecklist(id,x){
  const cues=gymTechniqueCues[id];if(!cues)return '';
@@ -1254,7 +1293,7 @@ function gymTechniqueChecklist(id,x){
 function gymCompletedOn(day){
  if(day<gymStart)return false;
  const w=gymWeekday(day);
- if(!(day<gymWeeklyStart?gymLegacyOrder:gymWeekPlan)[w])return false;
+ if(!gymSchedule(day)[w])return false;
  const raw=state.gymSessions?.[day];if(!raw)return false;
  const entry=gymUsesLegacyLegPressKey(day)&&raw.done14===undefined&&raw.done1!==undefined?{...raw,done14:raw.done1}:raw;
  const list=gymSequence(day,entry);
@@ -1341,10 +1380,62 @@ function gymCard(id,entry,position,dose){
 }
 function gymChoice(key,label,entry){return '<label class="gym-check"><input type="checkbox" onchange="gymWrite(\''+key+'\',this.checked)" '+(entry[key]?'checked':'')+'> '+label+'</label>'}
 let sportTab='training';
-function sportChoose(tab){if(!['training','warmup','nutrition'].includes(tab)||tab===sportTab)return;sportTab=tab;render();const content=document.querySelector('.sport-content');if(content?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)content.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:750,easing:'cubic-bezier(.2,.75,.25,1)'})}
+function sportChoose(tab){if(!['training','warmup','nutrition','weight'].includes(tab)||tab===sportTab)return;sportTab=tab;render();const content=document.querySelector('.sport-content');if(content?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)content.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:750,easing:'cubic-bezier(.2,.75,.25,1)'})}
 function sport(){
-  const content={training,warmup:sportWarmup,nutrition}[sportTab]();
-  return banner('Спорт','Тренировки, разминка, питание и активность')+'<div class="sport-tabs" role="group" aria-label="Раздел спорта"><button type="button" aria-pressed="'+(sportTab==='training')+'" onclick="sportChoose(\'training\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 7 11 11M4 9l5-5 3 3-5 5zM12 17l5-5 3 3-5 5z"/></svg>Тренировки</button><button type="button" aria-pressed="'+(sportTab==='warmup')+'" onclick="sportChoose(\'warmup\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg>Разминка</button><button type="button" aria-pressed="'+(sportTab==='nutrition')+'" onclick="sportChoose(\'nutrition\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 3c-3 3-3 8 0 10h2M19 3v18"/></svg>Питание</button></div><div class="sport-content">'+content+'</div>';
+  const content={training,warmup:sportWarmup,nutrition,weight:sportWeight}[sportTab]();
+  return banner('Спорт','Тренировки, разминка, питание и вес')+'<div class="sport-tabs" role="group" aria-label="Раздел спорта"><button type="button" aria-pressed="'+(sportTab==='training')+'" onclick="sportChoose(\'training\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 7 11 11M4 9l5-5 3 3-5 5zM12 17l5-5 3 3-5 5z"/></svg>Тренировки</button><button type="button" aria-pressed="'+(sportTab==='warmup')+'" onclick="sportChoose(\'warmup\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg>Разминка</button><button type="button" aria-pressed="'+(sportTab==='nutrition')+'" onclick="sportChoose(\'nutrition\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 3c-3 3-3 8 0 10h2M19 3v18"/></svg>Питание</button><button type="button" aria-pressed="'+(sportTab==='weight')+'" onclick="sportChoose(\'weight\')">Вес</button></div><div class="sport-content">'+content+'</div>';
+}
+let sportWeightDay=null;
+function sportWeightSave(event){
+  event.preventDefault();
+  const fields=event.currentTarget.elements;
+  const day=fields.day.value, weight=fields.kg.valueAsNumber;
+  const currentDay=gymLocalDate.format(new Date());
+  if(!day||day>currentDay||!Number.isFinite(weight)||weight<=0){notify('Введи вес больше нуля и выбери дату');return}
+  state.bodyWeights??={};
+  state.bodyWeights[day]=weight;
+  sportWeightDay=day;
+  save();
+  render();
+  notify('Вес записан');
+}
+function sportWeight(){
+  const currentDay=gymLocalDate.format(new Date());
+  const day=sportWeightDay||currentDay;
+  const entries=Object.entries(state.bodyWeights??{}).filter(([date,kg])=>date<=currentDay&&Number.isFinite(kg)&&kg>0).sort(([a],[b])=>a.localeCompare(b));
+  const kgLabel=kg=>kg.toLocaleString('ru-RU',{maximumFractionDigits:2})+' кг';
+  const startWeek=shift(currentDay,-6), previousWeek=shift(currentDay,-13);
+  const week=entries.filter(([date])=>date>=startWeek);
+  const prior=entries.filter(([date])=>date>=previousWeek&&date<startWeek);
+  const average=items=>items.reduce((sum,[,kg])=>sum+kg,0)/items.length;
+  const last=entries.at(-1);
+  const change=week.length>=2&&prior.length>=2?Math.round((average(week)-average(prior))*100)/100:null;
+  const delta=change===null?'Мало записей':(change>0?'+':'')+kgLabel(change);
+  const form='<form class="weight-form" onsubmit="sportWeightSave(event)">'+
+    '<label>Дата<input type="date" name="day" required max="'+currentDay+'" value="'+esc(day)+'" onchange="if(this.value){sportWeightDay=this.value;render()}"></label>'+
+    '<label>Вес тела, кг<input type="number" name="kg" required min="0.01" step="any" inputmode="decimal" value="'+esc(state.bodyWeights?.[day]??'')+'"></label>'+
+    '<button type="submit" class="primary">Сохранить</button></form>';
+  const summary='<div class="weight-stats">'+
+    '<div><small>Последняя запись'+(last?' · '+esc(fmt(last[0])):'')+'</small><strong>'+(last?kgLabel(last[1]):'—')+'</strong></div>'+
+    '<div><small>Среднее за 7 дней'+(week.length?' · записей: '+week.length:'')+'</small><strong>'+(week.length?kgLabel(average(week)):'—')+'</strong></div>'+
+    '<div><small>К предыдущим 7 дням</small><strong>'+delta+'</strong></div></div>';
+  const startChart=shift(currentDay,-29);
+  const dates=Array.from({length:30},(_,i)=>shift(startChart,i));
+  const recent=entries.filter(([date])=>date>=startChart);
+  let chart='<p class="empty">Запиши вес, чтобы увидеть график.</p>';
+  if(recent.length){
+    const weights=recent.map(([,kg])=>kg);
+    const low=Math.min(...weights)-0.5,high=Math.max(...weights)+0.5;
+    chart='<div class="weight-chart" role="img" aria-label="Замеры веса за 30 дней">'+recent.map(([date,kg])=>{
+      const left=(dates.indexOf(date)+0.1)*100/dates.length;
+      const height=(kg-low)*100/(high-low);
+      return '<span title="'+esc(fmt(date)+' · '+kgLabel(kg))+'" style="left:'+left+'%;height:'+height+'%"></span>';
+    }).join('')+'</div><div class="weight-chart-caption"><span>'+esc(fmt(startChart))+'</span><span>'+kgLabel(low)+' – '+kgLabel(high)+'</span><span>'+esc(fmt(currentDay))+'</span></div>';
+  }
+  const history=entries.length?'<details><summary>Все записи · '+entries.length+'</summary><ul class="weight-history">'+entries.slice().reverse().map(([date,kg])=>
+    '<li><time datetime="'+esc(date)+'">'+esc(date.split('-').reverse().join('.'))+'</time><strong>'+kgLabel(kg)+'</strong></li>').join('')+'</ul></details>':'';
+  return card('Вес тела',form+'<p>Для сравнения взвешивайся в одинаковых условиях, например утром до завтрака.</p>','','gym-program')+
+    card('Динамика за 30 дней',summary+chart+history,'','gym-program');
 }
 function sportWarmup(){
   const movements=[
@@ -1367,7 +1458,7 @@ function sportWarmup(){
 }
 function training(){
   const day=gymDate(),weekday=gymWeekday(day),entry=gymRecord(),list=gymSequence(day,entry);
-  const plan=day>=gymWeeklyStart?gymWeekPlan[weekday]:null;
+  const plan=day>=gymWeeklyStart?gymSchedule(day)[weekday]:null;
   const dates=gymWeekDates(day);
   const tabs=dates.map(date=>'<button type="button" aria-pressed="'+(date===day)+'" class="'+(date===day?'primary':'small')+'" onclick="gymSelectDate(\''+date+'\');render()"><span class="gym-tab-day">'+gymDays[gymWeekday(date)]+' · '+fmt(date)+'</span><small class="gym-tab-target">'+esc(gymSessionTitle(date))+'</small></button>').join('');
   const firstWeek=dates[0]===gymStart;
@@ -1384,7 +1475,7 @@ function training(){
   const sessionTitle='<div class="gym-session-title"><small>Направление тренировки</small><strong>'+esc(gymSessionTitle(day))+'</strong></div>';
   const legacyChestNote=!plan&&weekday===3?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':'';
   const cards=list.map(([id,dose],index)=>gymCard(id,entry,index+1,dose)).join('');
-  return card(plan?'Программа на семь дней':'Программа на три дня',selector+sessionTitle+sessionNote+progress+notes+legacyChestNote,'','gym-program')+'<div class="gym-list">'+cards+'</div><div class="sport-activity-bottom">'+activityCard(day)+'</div>';
+  return card(day>=gymWeeklyStart&&day<gymThreeDayStart?'Программа на семь дней':'Программа на три дня',selector+sessionTitle+sessionNote+progress+notes+legacyChestNote,'','gym-program')+'<div class="gym-list">'+cards+'</div><div class="sport-activity-bottom">'+activityCard(day)+'</div>';
 }
 
 let journalDateOpen=null,journalDateMonth=null;
