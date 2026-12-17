@@ -1202,7 +1202,16 @@ const gymWeekPlan={
     alternative:{key:'skipRdl',label:'Если румынская тяга неудобна — добавь подход сгибаний ног',remove:'rdl',target:'2',dose:'4 × 10–15'}
   }
 };
+const gymTransitionStart='2026-12-18';
 const gymThreeDayStart='2026-12-21';
+const gymTransitionPlan={
+  5:{
+    title:'Верх тела · грудь, спина, плечи и руки',
+    duration:'50–65 минут',
+    note:'После среды дай ногам восстановиться. Перед наклонным жимом сделай лёгкие разминочные подходы. В рабочих оставляй около двух чистых повторов в запасе.',
+    exercises:[['3','3 × 8–12'],['5','3 × 8–12'],['6','3 × 8–12'],['8','3 × 12–20'],['12','3 × 10–15'],['13','3 × 10–15']]
+  }
+};
 const gymThreeDayPlan={
   1:{
     title:'Всё тело · наклонный жим и жим ногами',duration:'65–75 минут',
@@ -1221,7 +1230,12 @@ const gymThreeDayPlan={
     exercises:[['14','4 × 10–15'],['3','3 × 8–12'],['5','3 × 10–15'],['2','3 × 10–15'],['8','3 × 12–20'],['12','3 × 10–15'],['13','3 × 10–15']]
   }
 };
-function gymSchedule(day){return day<gymWeeklyStart?gymLegacyOrder:day<gymThreeDayStart?gymWeekPlan:gymThreeDayPlan}
+function gymSchedule(day){
+  if(day<gymWeeklyStart)return gymLegacyOrder;
+  if(day<gymTransitionStart)return gymWeekPlan;
+  if(day<gymThreeDayStart)return gymTransitionPlan;
+  return gymThreeDayPlan;
+}
 const gymLocalDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Belgrade',year:'numeric',month:'2-digit',day:'2-digit'});
 function gymWeekday(day){return new Date(day+'T12:00:00Z').getUTCDay()}
 function gymSelectDate(value,direction=1){
@@ -1241,7 +1255,7 @@ function gymWeekDates(day){
     return [0,3,5].map(offset=>shift(friday,offset)).filter(date=>date<gymWeeklyStart);
   }
   const monday=shift(day,-((weekday+6)%7));
-  return (day<gymThreeDayStart?[0,1,2,3,4,5,6]:[0,2,4]).map(offset=>shift(monday,offset));
+  return Array.from({length:7},(_,offset)=>shift(monday,offset)).filter(date=>gymSchedule(date)[gymWeekday(date)]);
 }
 function gymMoveWeek(direction){
   const dates=gymWeekDates(gymDate());
@@ -1475,7 +1489,7 @@ function training(){
   const sessionTitle='<div class="gym-session-title"><small>Направление тренировки</small><strong>'+esc(gymSessionTitle(day))+'</strong></div>';
   const legacyChestNote=!plan&&weekday===3?'<p>Если на тренажёре есть только Rear Delt, выбери жим гантелей.</p>':'';
   const cards=list.map(([id,dose],index)=>gymCard(id,entry,index+1,dose)).join('');
-  return card(day>=gymWeeklyStart&&day<gymThreeDayStart?'Программа на семь дней':'Программа на три дня',selector+sessionTitle+sessionNote+progress+notes+legacyChestNote,'','gym-program')+'<div class="gym-list">'+cards+'</div><div class="sport-activity-bottom">'+activityCard(day)+'</div>';
+  return card(day>=gymWeeklyStart&&day<gymThreeDayStart?'Расписание тренировок':'Программа на три дня',selector+sessionTitle+sessionNote+progress+notes+legacyChestNote,'','gym-program')+'<div class="gym-list">'+cards+'</div><div class="sport-activity-bottom">'+activityCard(day)+'</div>';
 }
 
 let journalDateOpen=null,journalDateMonth=null;
