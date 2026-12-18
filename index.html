@@ -855,13 +855,47 @@ function installDecemberRoutine(){
 }
 async function initCloud(){cloud=createJournalCloud();const {data,error}=await cloud.auth.getSession();if(!error&&data?.session)await cloudAttach(data.session);else if(!error)installDecemberRoutine();cloud.auth.onAuthStateChange((event,session)=>{if(event==='TOKEN_REFRESHED'&&session)cloudSession=session;else if(event==='SIGNED_OUT'){cloudGeneration++;cloudSession=null;cloudReady=false;cloudConflict=null;cloudSetStatus('Облако не подключено')}});setInterval(()=>{if(!document.hidden&&!focusCommandBusy)cloudSync()},2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudSync()});window.addEventListener('focus',()=>cloudSync());window.addEventListener('online',()=>cloudSync())}
 async function cloudRow(){const {data,error}=await cloud.from('journal_sync').select('journal,revision').eq('user_id',cloudSession.user.id).maybeSingle();if(error)throw error;return data}
+// Merge independently edited weight dates only when the remaining journal can be preserved unchanged.
+function mergeJournalWeights(baseHash,local,remote){
+  try{
+    const base=JSON.parse(baseHash);
+    if(!base||!local||!remote)return null;
+    const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+    const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+    const rest=v=>{const {bodyWeights,savedAt,...other}=v;return other};
+    const weights=v=>v.bodyWeights&&typeof v.bodyWeights==='object'&&!Array.isArray(v.bodyWeights)?v.bodyWeights:{};
+    const b=weights(base),l=weights(local),r=weights(remote);
+    const localWeightChanged=!same(b,l),remoteWeightChanged=!same(b,r);
+    if(!localWeightChanged&&!remoteWeightChanged)return null;
+    const localRestChanged=!same(rest(base),rest(local)),remoteRestChanged=!same(rest(base),rest(remote));
+    if(localRestChanged&&remoteRestChanged&&!same(rest(local),rest(remote)))return null;
+    const merged={};
+    for(const d of new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)])){
+      const lv=l[d],rv=r[d],bv=b[d],lc=lv!==bv,rc=rv!==bv;
+      if(lc&&rc&&lv!==rv)return null;
+      const value=lc?lv:rv;
+      if(value!==undefined)merged[d]=value;
+    }
+    return {...(localRestChanged?local:remote),bodyWeights:merged};
+  }catch{return null}
+}
+function cloudMergeWeights(row,meta){
+  if(!row?.journal||meta.user!==cloudSession?.user.id||!Object.keys(seed).every(k=>Object.hasOwn(row.journal,k)))return false;
+  const merged=mergeJournalWeights(meta.hash,state,row.journal);
+  if(!merged||!cloudBackup())return false;
+  cloudReady=false;state=merged;focusRestore();
+  setCloudMeta({user:cloudSession.user.id,revision:row.revision,hash:cloudHash(row.journal)});
+  cloudReady=true;cloudConflict=null;save();render();
+  if(cloudHash(state)===cloudHash(row.journal))cloudSetStatus('✓ Синхронизировано');else cloudChanged();
+  return true;
+}
 function cloudAdopt(row){if(!row||!row.journal||!Object.keys(seed).every(k=>Object.hasOwn(row.journal,k))){cloudSetStatus('Облачная запись имеет неподдерживаемый формат');return false}if(!cloudBackup()){cloudSetStatus('Не удалось создать локальную резервную копию');return false}cloudReady=false;state=row.journal;focusRestore();setCloudMeta({user:cloudSession.user.id,revision:row.revision,hash:cloudHash(state)});save();render();cloudReady=true;cloudConflict=null;cloudSetStatus('✓ Синхронизировано');installDecemberRoutine();return true}
-async function cloudAttach(session){cloudGeneration++;cloudSession=session;cloudReady=false;cloudConflict=null;cloudSetStatus('Подключение…');try{const row=await cloudRow(),meta=cloudMeta();if(!row){cloudConflict={type:'first'};cloudSetStatus('Нужно выбрать данные для первого сохранения');openCloud();return}if(meta.user===session.user.id&&meta.revision===row.revision){cloudReady=true;await cloudSync();if(cloudReady&&!cloudConflict)installDecemberRoutine();return}if(meta.user===session.user.id&&meta.hash!==cloudHash(state)&&!routineCleanupOnly(state,meta.hash)){cloudConflict={type:'conflict',row};cloudSetStatus('Есть изменения на двух устройствах');openCloud();return}cloudAdopt(row)}catch(e){cloudSetStatus('Ошибка подключения. Открой «Облако» для повтора')}}
+async function cloudAttach(session){cloudGeneration++;cloudSession=session;cloudReady=false;cloudConflict=null;cloudSetStatus('Подключение…');try{const row=await cloudRow(),meta=cloudMeta();if(!row){cloudConflict={type:'first'};cloudSetStatus('Нужно выбрать данные для первого сохранения');openCloud();return}if(meta.user===session.user.id&&meta.revision===row.revision){cloudReady=true;await cloudSync();if(cloudReady&&!cloudConflict)installDecemberRoutine();return}if(meta.user===session.user.id&&meta.hash!==cloudHash(state)&&!routineCleanupOnly(state,meta.hash)){if(cloudMergeWeights(row,meta))return;cloudConflict={type:'conflict',row};cloudSetStatus('Есть изменения на двух устройствах');openCloud();return}cloudAdopt(row)}catch(e){cloudSetStatus('Ошибка подключения. Открой «Облако» для повтора')}}
 function routineCleanupOnly(journal,baseHash){try{const base=JSON.parse(baseHash),v=JSON.parse(JSON.stringify(journal));delete base.savedAt;delete v.savedAt;removeRoutineSteps(base);removeRoutineSteps(v);installStudyJanuary(base);installStudyJanuary(v);return JSON.stringify(base)===JSON.stringify(v)}catch{return false}}
 function focusOnlyChange(journal,baseHash){
  try{const base=JSON.parse(baseHash),value=JSON.parse(JSON.stringify(journal));delete base.savedAt;delete value.savedAt;delete base.liveFocus;delete value.liveFocus;const strip=v=>(v.focus||[]).filter(x=>!x.focusSession);base.focus=strip(base);value.focus=strip(value);return JSON.stringify(base)===JSON.stringify(value)}catch{return false}
 }
-async function cloudSync(){if(!cloudReady||!cloudSession||cloudBusy||cloudConflict)return;cloudBusy=true;const gen=cloudGeneration;try{const row=await cloudRow();if(gen!==cloudGeneration)return;const meta=cloudMeta(),hash=cloudHash(state);if(!row){cloudReady=false;cloudConflict={type:'first'};cloudSetStatus('Облачная запись отсутствует');return}if(row.revision!==meta.revision){if(hash===meta.hash||routineCleanupOnly(state,meta.hash)||(focusOnlyChange(state,meta.hash)&&focusOnlyChange(row.journal,meta.hash)&&state.liveFocus&&row.journal.liveFocus)){cloudAdopt(row);return}cloudConflict={type:'conflict',row};cloudSetStatus('Конфликт · открой «Облако»');return}if(hash===meta.hash){cloudSetStatus('✓ Синхронизировано');return}const journal=cloudSnapshot(),{data,error}=await cloud.from('journal_sync').update({journal,revision:row.revision+1,updated_at:new Date().toISOString()}).eq('user_id',cloudSession.user.id).eq('revision',row.revision).select('revision').maybeSingle();if(gen!==cloudGeneration)return;if(error)throw error;if(!data){const latest=await cloudRow();if(latest&&focusOnlyChange(state,meta.hash)&&focusOnlyChange(latest.journal,meta.hash)&&state.liveFocus&&latest.journal.liveFocus){cloudAdopt(latest);return}cloudConflict={type:'conflict',row:latest};cloudSetStatus('Конфликт · открой «Облако»');return}setCloudMeta({user:cloudSession.user.id,revision:data.revision,hash:cloudHash(journal)});cloudSetStatus('✓ Синхронизировано');if(cloudHash(state)!==cloudHash(journal))cloudChanged()}catch(e){cloudSetStatus('Нет связи · изменения сохранены на устройстве')}finally{cloudBusy=false}}
+async function cloudSync(){if(!cloudReady||!cloudSession||cloudBusy||cloudConflict)return;cloudBusy=true;const gen=cloudGeneration;try{const row=await cloudRow();if(gen!==cloudGeneration)return;const meta=cloudMeta(),hash=cloudHash(state);if(!row){cloudReady=false;cloudConflict={type:'first'};cloudSetStatus('Облачная запись отсутствует');return}if(row.revision!==meta.revision){if(cloudMergeWeights(row,meta))return;if(hash===meta.hash||routineCleanupOnly(state,meta.hash)||(focusOnlyChange(state,meta.hash)&&focusOnlyChange(row.journal,meta.hash)&&state.liveFocus&&row.journal.liveFocus)){cloudAdopt(row);return}cloudConflict={type:'conflict',row};cloudSetStatus('Конфликт · открой «Облако»');return}if(hash===meta.hash){cloudSetStatus('✓ Синхронизировано');return}const journal=cloudSnapshot(),{data,error}=await cloud.from('journal_sync').update({journal,revision:row.revision+1,updated_at:new Date().toISOString()}).eq('user_id',cloudSession.user.id).eq('revision',row.revision).select('revision').maybeSingle();if(gen!==cloudGeneration)return;if(error)throw error;if(!data){const latest=await cloudRow();if(gen!==cloudGeneration)return;if(cloudMergeWeights(latest,meta))return;if(latest&&focusOnlyChange(state,meta.hash)&&focusOnlyChange(latest.journal,meta.hash)&&state.liveFocus&&latest.journal.liveFocus){cloudAdopt(latest);return}cloudConflict={type:'conflict',row:latest};cloudSetStatus('Конфликт · открой «Облако»');return}setCloudMeta({user:cloudSession.user.id,revision:data.revision,hash:cloudHash(journal)});cloudSetStatus('✓ Синхронизировано');if(cloudHash(state)!==cloudHash(journal))cloudChanged()}catch(e){cloudSetStatus('Нет связи · изменения сохранены на устройстве')}finally{cloudBusy=false}}
 async function cloudFirst(){if(!cloudSession||cloudBusy)return;cloudBusy=true;try{const journal=cloudSnapshot(),{data,error}=await cloud.from('journal_sync').insert({user_id:cloudSession.user.id,journal}).select('revision').single();if(error)throw error;setCloudMeta({user:cloudSession.user.id,revision:data.revision,hash:cloudHash(journal)});cloudConflict=null;cloudReady=true;cloudSetStatus('✓ Синхронизировано');if($('cloudDialog'))$('cloudDialog').close();installDecemberRoutine();cloudChanged()}catch{cloudSetStatus('Не удалось сохранить. Повтори подключение.')}finally{cloudBusy=false}}
 async function cloudUseRemote(){if(!cloudSession||cloudBusy)return;cloudBusy=true;try{const row=await cloudRow();if(row&&cloudAdopt(row))$('cloudDialog')?.close()}catch{cloudSetStatus('Нет связи с облаком')}finally{cloudBusy=false}}
 async function cloudUseLocal(){if(!cloudSession||cloudBusy)return;cloudBusy=true;try{let row=await cloudRow();if(!row){cloudSetStatus('Облачная запись отсутствует');return}try{localStorage.setItem('life-journal-cloud-remote-backup-v1',JSON.stringify(row.journal))}catch{cloudSetStatus('Не удалось сохранить резервную копию');return}const journal=cloudSnapshot(),{data,error}=await cloud.from('journal_sync').update({journal,revision:row.revision+1,updated_at:new Date().toISOString()}).eq('user_id',cloudSession.user.id).eq('revision',row.revision).select('revision').maybeSingle();if(error||!data)throw Error('conflict');setCloudMeta({user:cloudSession.user.id,revision:data.revision,hash:cloudHash(journal)});cloudConflict=null;cloudReady=true;cloudSetStatus('✓ Синхронизировано');$('cloudDialog')?.close();installDecemberRoutine();cloudChanged()}catch{cloudSetStatus('Изменения не заменены. Попробуй снова.')}finally{cloudBusy=false}}
@@ -1483,22 +1517,35 @@ function sport(){
   const content={training,warmup:sportWarmup,nutrition,weight:sportWeight}[sportTab]();
   return banner('Спорт','Тренировки, разминка, питание и вес')+'<div class="sport-tabs" role="group" aria-label="Раздел спорта"><button type="button" aria-pressed="'+(sportTab==='training')+'" onclick="sportChoose(\'training\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 7 11 11M4 9l5-5 3 3-5 5zM12 17l5-5 3 3-5 5z"/></svg>Тренировки</button><button type="button" aria-pressed="'+(sportTab==='warmup')+'" onclick="sportChoose(\'warmup\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></svg>Разминка</button><button type="button" aria-pressed="'+(sportTab==='nutrition')+'" onclick="sportChoose(\'nutrition\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18M17 3c-3 3-3 8 0 10h2M19 3v18"/></svg>Питание</button><button type="button" aria-pressed="'+(sportTab==='weight')+'" onclick="sportChoose(\'weight\')">Вес</button></div><div class="sport-content">'+content+'</div>';
 }
-let sportWeightDay=null;
+let sportWeightDay=null,sportWeightDraft=null;
+function sportWeightToday(){
+  const parts=Object.fromEntries(gymLocalDate.formatToParts(new Date()).map(p=>[p.type,p.value]));
+  return parts.year+'-'+parts.month+'-'+parts.day;
+}
+function sportWeightDateChanged(input){
+  if(!input.value)return;
+  sportWeightDay=input.value;
+  const kg=input.form.elements.namedItem('kg');
+  if(sportWeightDraft===null)kg.value=state.bodyWeights?.[sportWeightDay]??'';
+}
 function sportWeightSave(event){
   event.preventDefault();
-  const fields=event.currentTarget.elements;
-  const day=fields.day.value, weight=fields.kg.valueAsNumber;
-  const currentDay=gymLocalDate.format(new Date());
-  if(!day||day>currentDay||!Number.isFinite(weight)||weight<=0){notify('Введи вес больше нуля и выбери дату');return}
-  state.bodyWeights??={};
+  const form=event.currentTarget;
+  const day=form.elements.namedItem('day').value;
+  const raw=form.elements.namedItem('kg').value.trim().replace(',','.');
+  const weight=/^\d+(?:\.\d+)?$/.test(raw)?Number(raw):NaN;
+  const currentDay=sportWeightToday();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>currentDay||!Number.isFinite(weight)||weight<=0){notify('Введи вес больше нуля и выбери дату');return}
+  if(!state.bodyWeights||typeof state.bodyWeights!=='object'||Array.isArray(state.bodyWeights))state.bodyWeights={};
   state.bodyWeights[day]=weight;
   sportWeightDay=day;
-  save();
+  const persisted=save();
+  if(persisted)sportWeightDraft=null;
   render();
-  notify('Вес записан');
+  notify(persisted?'Вес сохранён':'Не удалось сохранить в браузере. Сделай экспорт или проверь синхронизацию');
 }
 function sportWeight(){
-  const currentDay=gymLocalDate.format(new Date());
+  const currentDay=sportWeightToday();
   const day=sportWeightDay||currentDay;
   const entries=Object.entries(state.bodyWeights??{}).filter(([date,kg])=>date<=currentDay&&Number.isFinite(kg)&&kg>0).sort(([a],[b])=>a.localeCompare(b));
   const kgLabel=kg=>kg.toLocaleString('ru-RU',{maximumFractionDigits:2})+' кг';
@@ -1510,8 +1557,8 @@ function sportWeight(){
   const change=week.length>=2&&prior.length>=2?Math.round((average(week)-average(prior))*100)/100:null;
   const delta=change===null?'Мало записей':(change>0?'+':'')+kgLabel(change);
   const form='<form class="weight-form" onsubmit="sportWeightSave(event)">'+
-    '<label>Дата<input type="date" name="day" required max="'+currentDay+'" value="'+esc(day)+'" onchange="if(this.value){sportWeightDay=this.value;render()}"></label>'+
-    '<label>Вес тела, кг<input type="number" name="kg" required min="0.01" step="any" inputmode="decimal" value="'+esc(state.bodyWeights?.[day]??'')+'"></label>'+
+    '<label>Дата<input type="date" name="day" required max="'+currentDay+'" value="'+esc(day)+'" onchange="sportWeightDateChanged(this)"></label>'+
+    '<label>Вес тела, кг<input type="text" name="kg" required inputmode="decimal" oninput="sportWeightDraft=this.value" value="'+esc(sportWeightDraft??state.bodyWeights?.[day]??'')+'"></label>'+
     '<button type="submit" class="primary">Сохранить</button></form>';
   const summary='<div class="weight-stats">'+
     '<div><small>Последняя запись'+(last?' · '+esc(fmt(last[0])):'')+'</small><strong>'+(last?kgLabel(last[1]):'—')+'</strong></div>'+
