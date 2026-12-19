@@ -840,9 +840,16 @@ function removeRoutineSteps(data){
  data.tasks=data.tasks.filter(t=>!(String(t.section||'').trim()==='Рутина'&&(/^routine-2026-12-\d{2}-5$/.test(t.id)||/^(?:пройти\s+)?10(?:[\s\u00a0\u202f.,]*000|\s*тысяч)\s+шагов[.!]?$/iu.test(String(t.title||'').trim()))));
  return data.tasks.length!==n;
 }
+function installFamilyReminder(data){
+ if(data.familyContactReminderVersion===1)return false;
+ if(!Array.isArray(data.reminders))data.reminders=[];
+ const id='family-contact-every-three-days-v1';
+ if(!data.reminders.some(r=>r.id===id))data.reminders.push({id,title:'Написать бабушке и папе',day:'2026-12-20',time:'15:00',timeZone:'Europe/Moscow',repeatDays:3,daily:false,enabled:true,fired:false,version:'family-contact-v1'});
+ data.familyContactReminderVersion=1;return true
+}
 function installDecemberRoutine(){
  if(!Array.isArray(state.tasks))return false;
- let changed=false;
+ let changed=installFamilyReminder(state);
  if(removeRoutineSteps(state))changed=true;
  for(const task of state.tasks){if(/^routine-2026-12-(?:1[1-9]|2[0-9]|3[01])-1$/.test(task.id)&&task.title==='Проснуться'){task.title='Проснуться до 9 утра';changed=true}}
  for(const task of state.tasks){if(/^routine-2026-12-(?:1[1-9]|2[0-9]|3[01])-2$/.test(task.id)&&task.title==='Сделать 15 отжиманий'){task.title='Сделать 10 отжиманий';changed=true}}
@@ -891,11 +898,11 @@ function cloudMergeWeights(row,meta){
   setCloudMeta({user:cloudSession.user.id,revision:row.revision,hash:cloudHash(row.journal)});
   cloudReady=true;cloudConflict=null;save();render();
   if(cloudHash(state)===cloudHash(row.journal))cloudSetStatus('✓ Синхронизировано');else cloudChanged();
-  return true;
+  installDecemberRoutine();return true;
 }
 function cloudAdopt(row){if(!row||!row.journal||!Object.keys(seed).every(k=>Object.hasOwn(row.journal,k))){cloudSetStatus('Облачная запись имеет неподдерживаемый формат');return false}if(!cloudBackup()){cloudSetStatus('Не удалось создать локальную резервную копию');return false}cloudReady=false;state=row.journal;focusRestore();setCloudMeta({user:cloudSession.user.id,revision:row.revision,hash:cloudHash(state)});save();render();cloudReady=true;cloudConflict=null;cloudSetStatus('✓ Синхронизировано');installDecemberRoutine();return true}
 async function cloudAttach(session){cloudGeneration++;cloudSession=session;cloudReady=false;cloudConflict=null;cloudSetStatus('Подключение…');try{const row=await cloudRow(),meta=cloudMeta();if(!row){cloudConflict={type:'first'};cloudSetStatus('Нужно выбрать данные для первого сохранения');openCloud();return}if(meta.user===session.user.id&&meta.revision===row.revision){cloudReady=true;await cloudSync();if(cloudReady&&!cloudConflict)installDecemberRoutine();return}if(meta.user===session.user.id&&meta.hash!==cloudHash(state)&&!routineCleanupOnly(state,meta.hash)){if(cloudMergeWeights(row,meta))return;cloudConflict={type:'conflict',row};cloudSetStatus('Есть изменения на двух устройствах');openCloud();return}cloudAdopt(row)}catch(e){cloudSetStatus('Ошибка подключения. Открой «Облако» для повтора')}}
-function routineCleanupOnly(journal,baseHash){try{const base=JSON.parse(baseHash),v=JSON.parse(JSON.stringify(journal));delete base.savedAt;delete v.savedAt;removeRoutineSteps(base);removeRoutineSteps(v);installStudyJanuary(base);installStudyJanuary(v);return JSON.stringify(base)===JSON.stringify(v)}catch{return false}}
+function routineCleanupOnly(journal,baseHash){try{const base=JSON.parse(baseHash),v=JSON.parse(JSON.stringify(journal));delete base.savedAt;delete v.savedAt;removeRoutineSteps(base);removeRoutineSteps(v);installStudyJanuary(base);installStudyJanuary(v);installFamilyReminder(base);installFamilyReminder(v);return JSON.stringify(base)===JSON.stringify(v)}catch{return false}}
 function focusOnlyChange(journal,baseHash){
  try{const base=JSON.parse(baseHash),value=JSON.parse(JSON.stringify(journal));delete base.savedAt;delete value.savedAt;delete base.liveFocus;delete value.liveFocus;const strip=v=>(v.focus||[]).filter(x=>!x.focusSession);base.focus=strip(base);value.focus=strip(value);return JSON.stringify(base)===JSON.stringify(value)}catch{return false}
 }
@@ -1686,19 +1693,39 @@ const journalDateObserver=new MutationObserver(()=>{if(journalDateOpen&&!journal
 journalDateObserver.observe(document.body,{childList:true,subtree:true});
 
 function reminderItems(){return Array.isArray(state.reminders)?state.reminders:[]}
+function reminderPeriod(r){return Number(r.repeatDays)===3?3:(Number(r.repeatDays)===1||r.daily?1:0)}
+function reminderClock(r,now=new Date()){
+ if(r.timeZone==='Europe/Moscow'){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:r.timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now).map(x=>[x.type,x.value]));
+  return {day:p.year+'-'+p.month+'-'+p.day,seconds:Number(p.hour)*3600+Number(p.minute)*60+Number(p.second)}
+ }
+ return {day:date(now),seconds:now.getHours()*3600+now.getMinutes()*60+now.getSeconds()}
+}
+function reminderDayNumber(day){return Date.parse(day+'T00:00:00Z')/86400000}
+function reminderTimeSeconds(time){const m=/^(\d{2}):(\d{2})$/.exec(time);return m&&Number(m[1])<24&&Number(m[2])<60?Number(m[1])*3600+Number(m[2])*60:NaN}
+function reminderOccurrence(r,now){
+ const clock=reminderClock(r,now),period=reminderPeriod(r),diff=reminderDayNumber(clock.day)-reminderDayNumber(r.day),due=reminderTimeSeconds(r.time);
+ if(!r.enabled||(!period&&r.fired)||!Number.isFinite(diff)||diff<0||!Number.isFinite(due)||clock.seconds<due)return null;
+ if(period?diff%period!==0:diff!==0)return null;
+ // Three-day reminders can still ring when the cabinet is first opened later on the scheduled day.
+ if(period!==3&&clock.seconds-due>300)return null;
+ return clock.day
+}
+function reminderZoneLabel(r){return r.timeZone==='Europe/Moscow'?' МСК':''}
 function reminders(){
  const rows=reminderItems().slice().sort((a,b)=> (a.day+'T'+a.time).localeCompare(b.day+'T'+b.time)).map(r=>{
- const id=esc(r.id),status=!r.enabled?'Отключено':r.daily?'Каждый день':r.fired?'Сработало':'Ожидает';
- return '<div class="task"><div class="tasktext"><b>'+esc(r.title)+'</b><br><small>'+esc(r.time)+' · '+(r.daily?'ежедневно с ':'')+esc(fmt(r.day))+' · '+status+'</small></div><button class="switch '+(r.enabled?'on':'')+'" aria-label="Включить или отключить" onclick="reminderToggle(\''+id+'\')"></button><button class="icon" aria-label="Изменить" onclick="reminderEdit(\''+id+'\')">✎</button><button class="icon" aria-label="Удалить" onclick="remove(\'reminders\',\''+id+'\')">×</button></div>'
+ const id=esc(r.id),period=reminderPeriod(r),status=!r.enabled?'Отключено':period===3?'Каждые 3 дня':period===1?'Каждый день':r.fired?'Сработало':'Ожидает';
+ return '<div class="task"><div class="tasktext"><b>'+esc(r.title)+'</b><br><small>'+esc(r.time)+reminderZoneLabel(r)+' · '+(period?'с ':'')+esc(fmt(r.day))+' · '+status+'</small></div><button class="switch '+(r.enabled?'on':'')+'" aria-label="Включить или отключить" onclick="reminderToggle(\''+id+'\')"></button><button class="icon" aria-label="Изменить" onclick="reminderEdit(\''+id+'\')">✎</button><button class="icon" aria-label="Удалить" onclick="remove(\'reminders\',\''+id+'\')">×</button></div>'
  }).join('');
  return banner('Напоминания','Задачи, которые напомнят о себе вовремя')+card('Мои напоминания',rows||'<div class="empty">Пока нет напоминаний</div>','<button class="small" onclick="reminderEdit()">＋ Добавить напоминание</button>')+card('Звук','<p class="muted">Временная мелодия: мягкий звон. Оригинальный звук iPhone «Вступление» пока не добавлен.</p><div class="row"><button onclick="reminderPreview()">Прослушать звук</button><button onclick="reminderUnlock()">Включить звук на устройстве</button></div><p class="muted">Оставляй кабинет открытым и устройство активным. Браузер может отключать звук в фоне или при блокировке экрана.</p>');
 }
 function reminderEdit(id){
  const item=reminderItems().find(x=>x.id===id),now=new Date();now.setMinutes(now.getMinutes()+1);
+ const period=item?reminderPeriod(item):0,zone=item?.timeZone==='Europe/Moscow'?'Europe/Moscow':'local';
  const dlg=document.createElement('dialog');dlg.className='modal';
- dlg.innerHTML='<form><div class="cardhead"><h2>'+(item?'Изменить':'Добавить')+' напоминание</h2><button type="button" class="icon" data-close>×</button></div><label>Название<input name="title" required maxlength="200" value="'+esc(item?.title||'')+'" placeholder="О чём напомнить?"></label><label>Дата<input type="date" name="day" required value="'+esc(item?.day||date(now))+'"></label><div class="task-time-field"><label>Время</label>'+taskTimePicker(item?.time||now.toTimeString().slice(0,5))+'</div><label class="row"><input type="checkbox" name="daily" '+(item?.daily?'checked':'')+'> Повторять каждый день</label><div class="row"><button type="button" data-preview>Прослушать</button><button type="submit">Сохранить</button></div></form>';
+ dlg.innerHTML='<form><div class="cardhead"><h2>'+(item?'Изменить':'Добавить')+' напоминание</h2><button type="button" class="icon" data-close>×</button></div><label>Название<input name="title" required maxlength="200" value="'+esc(item?.title||'')+'" placeholder="О чём напомнить?"></label><label>Дата начала<input type="date" name="day" required value="'+esc(item?.day||date(now))+'"></label><div class="task-time-field"><label>Время</label>'+taskTimePicker(item?.time||now.toTimeString().slice(0,5))+'</div><label>Часовой пояс<select name="timeZone"><option value="local" '+(zone==='local'?'selected':'')+'>Местное время устройства</option><option value="Europe/Moscow" '+(zone==='Europe/Moscow'?'selected':'')+'>Москва (МСК)</option></select></label><label>Повтор<select name="repeatDays"><option value="0" '+(!period?'selected':'')+'>Один раз</option><option value="1" '+(period===1?'selected':'')+'>Каждый день</option><option value="3" '+(period===3?'selected':'')+'>Каждые 3 дня</option></select></label><div class="row"><button type="button" data-preview>Прослушать</button><button type="submit">Сохранить</button></div></form>';
  document.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove());dlg.querySelector('[data-close]').onclick=()=>dlg.close();dlg.querySelector('[data-preview]').onclick=reminderPreview;
- dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const title=String(f.get('title')).trim(),day=String(f.get('day')),time=String(f.get('time')),daily=f.has('daily');if(!title)return;if(!daily&&new Date(day+'T'+time).getTime()<=Date.now()){notify('Выбери время в будущем');return}reminderUnlock(false);const updated={id:item?.id||uid(),title,day,time,daily,enabled:true,fired:false,version:uid()};state.reminders=reminderItems().filter(x=>x.id!==updated.id).concat(updated);save();dlg.close();render();notify('Напоминание сохранено')};
+ dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const title=String(f.get('title')).trim(),day=String(f.get('day')),time=String(f.get('time')),repeatDays=Number(f.get('repeatDays')),timeZone=f.get('timeZone')==='Europe/Moscow'?'Europe/Moscow':'local';if(!title)return;const clock=reminderClock({timeZone});const due=reminderTimeSeconds(time);if(!Number.isFinite(due)||!Number.isFinite(reminderDayNumber(day))||(!repeatDays&&(day<clock.day||(day===clock.day&&due<=clock.seconds)))){notify('Выбери время в будущем');return}reminderUnlock(false);const updated={id:item?.id||uid(),title,day,time,timeZone,repeatDays,daily:repeatDays===1,enabled:true,fired:false,version:uid()};state.reminders=reminderItems().filter(x=>x.id!==updated.id).concat(updated);save();dlg.close();render();notify('Напоминание сохранено')};
  dlg.showModal();
 }
 function reminderToggle(id){const r=reminderItems().find(x=>x.id===id);if(!r)return;r.enabled=!r.enabled;if(r.enabled){r.version=uid();r.fired=false;reminderUnlock(false)}save();render()}
@@ -1707,11 +1734,11 @@ function reminderUnlock(show=true){try{const C=window.AudioContext||window.webki
 function reminderChime(){if(!reminderAudio||reminderAudio.state!=='running')return;const t=reminderAudio.currentTime;[523.25,659.25,783.99,1046.5,783.99,659.25].forEach((hz,i)=>{const o=reminderAudio.createOscillator(),g=reminderAudio.createGain(),start=t+i*.22;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(.17,start+.035);g.gain.exponentialRampToValueAtTime(.001,start+.65);o.connect(g);g.connect(reminderAudio.destination);reminderSoundNodes.push(o);o.onended=()=>{reminderSoundNodes=reminderSoundNodes.filter(n=>n!==o);o.disconnect();g.disconnect()};o.start(start);o.stop(start+.7)})}
 function reminderPreview(){reminderUnlock(false);if(reminderAudio)reminderAudio.resume().then(reminderChime).catch(()=>{})}
 function reminderStop(){clearInterval(reminderInterval);reminderInterval=null;for(const n of reminderSoundNodes.slice())try{n.stop()}catch{}reminderRinging=false;document.getElementById('reminderAlarm')?.close();reminderNext()}
-function reminderNext(){if(reminderRinging||!reminderQueue.length)return;reminderRinging=true;const r=reminderQueue.shift(),dlg=document.createElement('dialog');dlg.id='reminderAlarm';dlg.className='modal';dlg.innerHTML='<div class="cardhead"><h2>⏰ Напоминание</h2></div><h3>'+esc(r.title)+'</h3><p>'+esc(r.time)+'</p><button>Остановить</button>';document.body.append(dlg);dlg.querySelector('button').onclick=reminderStop;dlg.addEventListener('cancel',e=>{e.preventDefault();reminderStop()});dlg.addEventListener('close',()=>dlg.remove());dlg.showModal();reminderChime();reminderInterval=setInterval(reminderChime,2400)}
+function reminderNext(){if(reminderRinging||!reminderQueue.length)return;reminderRinging=true;const r=reminderQueue.shift(),dlg=document.createElement('dialog');dlg.id='reminderAlarm';dlg.className='modal';dlg.innerHTML='<div class="cardhead"><h2>⏰ Напоминание</h2></div><h3>'+esc(r.title)+'</h3><p>'+esc(r.time)+reminderZoneLabel(r)+'</p><button>Остановить</button>';document.body.append(dlg);dlg.querySelector('button').onclick=reminderStop;dlg.addEventListener('cancel',e=>{e.preventDefault();reminderStop()});dlg.addEventListener('close',()=>dlg.remove());dlg.showModal();reminderChime();reminderInterval=setInterval(reminderChime,2400)}
 function reminderCheck(){
- const now=new Date(),day=date(now),ms=now.getTime();let changed=false;
- for(const r of reminderItems()){if(!r.enabled||(!r.daily&&r.fired)||r.day>day)continue;const dueDay=r.daily?day:r.day,due=new Date(dueDay+'T'+r.time).getTime();if(!Number.isFinite(due)||ms<due||ms-due>300000)continue;
- const key='kabinet.reminder.fired.'+r.id+'.'+(r.version||'')+'.'+dueDay;let seen=false;try{seen=localStorage.getItem(key)==='1';if(!seen)localStorage.setItem(key,'1')}catch{seen=r._localFired===dueDay;r._localFired=dueDay}if(seen)continue;reminderQueue.push(r);if(!r.daily){r.fired=true;changed=true}}
+ const now=new Date();let changed=false;
+ for(const r of reminderItems()){const dueDay=reminderOccurrence(r,now);if(!dueDay)continue;
+ const key='kabinet.reminder.fired.'+r.id+'.'+(r.version||'')+'.'+dueDay;let seen=false;try{seen=localStorage.getItem(key)==='1';if(!seen)localStorage.setItem(key,'1')}catch{seen=r._localFired===dueDay;r._localFired=dueDay}if(seen)continue;reminderQueue.push(r);if(!reminderPeriod(r)){r.fired=true;changed=true}}
  if(changed){save();if(page==='reminders')render()}reminderNext()
 }
 
